@@ -17,8 +17,7 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 2. Open the file. If Android asks, allow install from this source.
 3. Install the app and open it.
 
-The file is a debug build for testing. It needs Android 8.0 or newer. The same APK is in
-[`files/linkedin-agent-debug.apk`](files/linkedin-agent-debug.apk). See
+The file is a debug build for testing. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
 SHA-256 (v0.1.0): `a9321ebee4f7d60d408dc6a206c3541b3895562cef96472e750f801a45e7fdf1`
 
