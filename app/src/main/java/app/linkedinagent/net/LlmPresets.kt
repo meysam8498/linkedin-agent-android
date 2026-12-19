@@ -68,7 +68,7 @@ object LlmPresets {
 
     /** True when the base URL is one of the keyless presets. */
     fun isKeyless(baseUrl: String): Boolean {
-        val url = baseUrl.trim().trimEnd('/')
+        val url = LlmConfig.normalizeBaseUrl(baseUrl)
         return KEYLESS.any { it.baseUrl == url }
     }
 }

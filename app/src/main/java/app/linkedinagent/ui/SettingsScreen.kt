@@ -22,6 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,14 +50,15 @@ fun SettingsScreen(
     var language by rememberSaveable { mutableStateOf(settings.language) }
     var clientId by rememberSaveable { mutableStateOf(settings.linkedInClientId) }
     var redirectUri by rememberSaveable { mutableStateOf(settings.linkedInRedirectUri) }
-    var clientSecret by rememberSaveable { mutableStateOf("") }
+    // Secrets stay in memory only, never in the saved instance state.
+    var clientSecret by remember { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf(settings.name) }
     var headline by rememberSaveable { mutableStateOf(settings.headline) }
     var position by rememberSaveable { mutableStateOf(settings.position) }
     var voice by rememberSaveable { mutableStateOf(settings.voiceMarkdown) }
     var baseUrl by rememberSaveable { mutableStateOf(settings.llmBaseUrl) }
     var model by rememberSaveable { mutableStateOf(settings.llmModel) }
-    var apiKey by rememberSaveable { mutableStateOf("") }
+    var apiKey by remember { mutableStateOf("") }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(

@@ -85,7 +85,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveLlm(baseUrl: String, model: String, apiKey: String) {
         settingsRepo.saveLlmConfig(baseUrl, model, apiKey.ifBlank { null })
-        _state.update { it.copy(message = getString(R.string.common_saved), error = null) }
+        _state.update { it.copy(message = getString(R.string.common_saved), error = null, testResult = null) }
     }
 
     fun setTokenSaving(enabled: Boolean) {
@@ -94,11 +94,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearLlmKey() {
         settingsRepo.clearLlmKey()
-        _state.update { it.copy(message = getString(R.string.common_saved), error = null) }
+        _state.update { it.copy(message = getString(R.string.common_saved), error = null, testResult = null) }
     }
 
     fun testLlm() {
         val config = settingsRepo.llmConfig()
+        if (!config.hasValidBaseUrl) {
+            _state.update { it.copy(testResult = getString(R.string.error_bad_url)) }
+            return
+        }
         if (!config.isUsable) {
             _state.update { it.copy(testResult = getString(R.string.settings_key_missing)) }
             return

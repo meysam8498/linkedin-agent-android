@@ -114,6 +114,7 @@ class OpenAiCompatibleClient(
         is LlmException -> error
         is SocketTimeoutException -> LlmException.Timeout
         is IOException -> LlmException.Network
+        is IllegalArgumentException -> LlmException.BadUrl
         else -> LlmException.BadResponse(error.message ?: error::class.java.simpleName)
     }
 

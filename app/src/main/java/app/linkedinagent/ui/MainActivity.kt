@@ -94,7 +94,9 @@ private fun AppRoot(
     var route by rememberSaveable {
         mutableStateOf(if (ui.settings.onboardingDone) ROUTE_HOME else ROUTE_ONBOARDING)
     }
-    val settingsBackTarget = if (ui.settings.onboardingDone) ROUTE_HOME else ROUTE_ONBOARDING
+    // Where Back from Settings goes: the screen that opened Settings.
+    val defaultBackTarget = if (ui.settings.onboardingDone) ROUTE_HOME else ROUTE_ONBOARDING
+    var settingsOrigin by rememberSaveable { mutableStateOf(defaultBackTarget) }
 
     val connectLinkedIn: () -> Unit = {
         val url = viewModel.beginLinkedInAuth()
@@ -107,7 +109,12 @@ private fun AppRoot(
     }
 
     BackHandler(enabled = route != ROUTE_HOME && route != ROUTE_ONBOARDING) {
-        route = if (route == ROUTE_SETTINGS) settingsBackTarget else ROUTE_HOME
+        route = if (route == ROUTE_SETTINGS) settingsOrigin else ROUTE_HOME
+    }
+
+    val openSettings: () -> Unit = {
+        settingsOrigin = route
+        route = ROUTE_SETTINGS
     }
 
     when {
@@ -116,12 +123,12 @@ private fun AppRoot(
             viewModel = viewModel,
             onLanguageChange = onLanguageChange,
             onConnected = connectLinkedIn,
-            onOpenSettings = { route = ROUTE_SETTINGS },
+            onOpenSettings = openSettings,
             onDone = { route = ROUTE_HOME },
         )
         route == ROUTE_HOME -> HomeScreen(
             ui = ui,
-            onOpenSettings = { route = ROUTE_SETTINGS },
+            onOpenSettings = openSettings,
             onOpenWorkflow = { workflow -> route = ROUTE_WORKFLOW_PREFIX + workflow.name },
             onConnectLinkedIn = connectLinkedIn,
             onDismissMessage = viewModel::consumeMessage,
@@ -130,7 +137,7 @@ private fun AppRoot(
         route == ROUTE_SETTINGS -> SettingsScreen(
             ui = ui,
             viewModel = viewModel,
-            onBack = { route = settingsBackTarget },
+            onBack = { route = settingsOrigin },
             onLanguageChange = onLanguageChange,
             onConnectLinkedIn = connectLinkedIn,
         )
@@ -142,7 +149,7 @@ private fun AppRoot(
                 WorkflowScreen(
                     workflow = workflow,
                     onBack = { route = ROUTE_HOME },
-                    onOpenSettings = { route = ROUTE_SETTINGS },
+                    onOpenSettings = openSettings,
                 )
             } else {
                 route = ROUTE_HOME

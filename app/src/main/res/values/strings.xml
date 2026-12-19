@@ -161,6 +161,7 @@
     <string name="error_server">The service returned an error (%1$d). Try again.</string>
     <string name="error_timeout">The request timed out. Try again.</string>
     <string name="error_bad_response">The LLM returned a response the app could not read. Try again.</string>
+    <string name="error_bad_url">The LLM base URL is not valid. Check it in Settings.</string>
     <string name="error_unknown">Something went wrong: %1$s</string>
     <string name="error_linkedin_token">LinkedIn rejected the token. Connect again.</string>
     <string name="error_linkedin_rate">LinkedIn rate limit reached. Try again later.</string>

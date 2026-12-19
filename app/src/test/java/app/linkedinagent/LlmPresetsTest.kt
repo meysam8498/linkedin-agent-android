@@ -53,6 +53,20 @@ class LlmPresetsTest {
     }
 
     @Test
+    fun `url without scheme is fixed on save and bad urls are not usable`() {
+        assertEquals("https://api.llm7.io/v1", LlmConfig.normalizeBaseUrl("  api.llm7.io/v1/ "))
+        assertEquals("ftp://bad", LlmConfig.normalizeBaseUrl("ftp://bad"))
+        assertEquals("http://localhost:8080/v1", LlmConfig.normalizeBaseUrl("http://localhost:8080/v1"))
+        assertTrue(LlmPresets.isKeyless("api.llm7.io/v1"))
+        val bad = LlmConfig(baseUrl = "ftp://bad", model = "m", apiKey = "k")
+        assertFalse(bad.hasValidBaseUrl)
+        assertFalse(bad.isUsable)
+        val spaced = LlmConfig(baseUrl = "https://api.llm7.io/v 1", model = "m", apiKey = "k")
+        assertFalse(spaced.isUsable)
+        assertTrue(LlmConfig(baseUrl = "https://api.openai.com/v1", model = "m", apiKey = "k").isUsable)
+    }
+
+    @Test
     fun `preset urls are distinct and none keeps the paid default`() {
         val urls = LlmPresets.FREE.map { it.baseUrl }
         assertEquals(urls.size, urls.toSet().size)

@@ -60,7 +60,8 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         }
         val config = container.settings.llmConfig()
         if (!workflow.local && !config.isUsable) {
-            _state.update { it.copy(error = uiContext().getString(R.string.workflow_needs_key)) }
+            val message = if (config.hasValidBaseUrl) R.string.workflow_needs_key else R.string.error_bad_url
+            _state.update { it.copy(error = uiContext().getString(message)) }
             return
         }
         _state.update {

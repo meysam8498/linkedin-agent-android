@@ -83,7 +83,7 @@ class SettingsRepository(
     /** A blank secret keeps the current one, so the field can stay empty in Settings. */
     fun saveLlmConfig(baseUrl: String, model: String, apiKey: String?) {
         prefs.edit()
-            .putString(KEY_LLM_BASE_URL, baseUrl.trim().ifBlank { LlmConfig.DEFAULT_BASE_URL })
+            .putString(KEY_LLM_BASE_URL, LlmConfig.normalizeBaseUrl(baseUrl).ifBlank { LlmConfig.DEFAULT_BASE_URL })
             .putString(KEY_LLM_MODEL, model.trim().ifBlank { LlmConfig.DEFAULT_MODEL })
             .apply()
         if (!apiKey.isNullOrBlank()) secrets.put(SECRET_LLM_KEY, apiKey.trim())

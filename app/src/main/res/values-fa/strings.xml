@@ -161,6 +161,7 @@
     <string name="error_server">سرویس خطا برگرداند (%1$d). دوباره تلاش کن.</string>
     <string name="error_timeout">درخواست از مهلت گذشت. دوباره تلاش کن.</string>
     <string name="error_bad_response">پاسخ مدل زبانی خوانا نبود. دوباره تلاش کن.</string>
+    <string name="error_bad_url">نشانی پایهٔ مدل زبانی معتبر نیست. آن را در تنظیمات بررسی کن.</string>
     <string name="error_unknown">مشکلی پیش آمد: %1$s</string>
     <string name="error_linkedin_token">لینکدین توکن را نپذیرفت. دوباره متصل شو.</string>
     <string name="error_linkedin_rate">محدودیت درخواست لینکدین رسید. بعداً دوباره تلاش کن.</string>

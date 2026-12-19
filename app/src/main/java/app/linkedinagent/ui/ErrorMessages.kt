@@ -9,6 +9,7 @@ object ErrorMessages {
     fun llm(context: Context, error: Throwable): String = when (error) {
         LlmException.NoKey -> context.getString(R.string.error_no_key)
         LlmException.Unauthorized -> context.getString(R.string.error_bad_key)
+        LlmException.BadUrl -> context.getString(R.string.error_bad_url)
         is LlmException.RateLimited -> context.getString(R.string.error_rate_limited, error.retryAfterSeconds)
         is LlmException.Server -> context.getString(R.string.error_server, error.status)
         LlmException.Network -> context.getString(R.string.error_network)
