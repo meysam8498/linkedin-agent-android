@@ -1,0 +1,368 @@
+package app.linkedinagent.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.linkedinagent.R
+import app.linkedinagent.net.LlmPresets
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+    ui: MainViewModel.UiState,
+    viewModel: MainViewModel,
+    onBack: () -> Unit,
+    onLanguageChange: (String) -> Unit,
+    onConnectLinkedIn: () -> Unit,
+) {
+    val settings = ui.settings
+
+    var language by rememberSaveable { mutableStateOf(settings.language) }
+    var clientId by rememberSaveable { mutableStateOf(settings.linkedInClientId) }
+    var redirectUri by rememberSaveable { mutableStateOf(settings.linkedInRedirectUri) }
+    var clientSecret by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(settings.name) }
+    var headline by rememberSaveable { mutableStateOf(settings.headline) }
+    var position by rememberSaveable { mutableStateOf(settings.position) }
+    var voice by rememberSaveable { mutableStateOf(settings.voiceMarkdown) }
+    var baseUrl by rememberSaveable { mutableStateOf(settings.llmBaseUrl) }
+    var model by rememberSaveable { mutableStateOf(settings.llmModel) }
+    var apiKey by rememberSaveable { mutableStateOf("") }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("← " + stringResource(R.string.common_back)) }
+            }
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+
+            ui.message?.let { Banner(it) }
+            ui.error?.let { Banner(it, error = true) }
+
+            SectionCard(title = stringResource(R.string.settings_language)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            language = "en"
+                            onLanguageChange("en")
+                        },
+                        enabled = language != "en",
+                    ) { Text(stringResource(R.string.onboarding_language_en)) }
+                    OutlinedButton(
+                        onClick = {
+                            language = "fa"
+                            onLanguageChange("fa")
+                        },
+                        enabled = language != "fa",
+                    ) { Text(stringResource(R.string.onboarding_language_fa)) }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_linkedin_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_linkedin_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_client_id),
+                        value = clientId,
+                        onValueChange = { clientId = it },
+                        singleLine = true,
+                        lines = 1,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_client_secret),
+                        value = clientSecret,
+                        onValueChange = { clientSecret = it },
+                        hint = if (settings.hasLinkedInSecret) {
+                            stringResource(R.string.settings_client_secret_kept)
+                        } else {
+                            null
+                        },
+                        singleLine = true,
+                        lines = 1,
+                        secret = true,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_redirect_uri),
+                        value = redirectUri,
+                        onValueChange = { redirectUri = it },
+                        hint = stringResource(R.string.settings_redirect_uri_hint),
+                        singleLine = true,
+                        lines = 1,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            onClick = {
+                                viewModel.saveLinkedIn(clientId, redirectUri, clientSecret)
+                                clientSecret = ""
+                            },
+                        ) { Text(stringResource(R.string.common_save)) }
+                        TextButton(
+                            onClick = {
+                                viewModel.saveLinkedIn(clientId, redirectUri, clientSecret)
+                                clientSecret = ""
+                                onConnectLinkedIn()
+                            },
+                        ) { Text(stringResource(R.string.settings_connect)) }
+                        if (settings.isLinkedInConnected) {
+                            TextButton(onClick = viewModel::disconnectLinkedIn) {
+                                Text(stringResource(R.string.settings_disconnect))
+                            }
+                        }
+                    }
+                    if (settings.isLinkedInConnected) {
+                        Text(
+                            text = stringResource(R.string.settings_connected_as, settings.linkedInName),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        if (settings.linkedInTokenExpiresAt > 0) {
+                            Text(
+                                text = stringResource(
+                                    R.string.settings_token_expires,
+                                    formatDate(settings.linkedInTokenExpiresAt),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                if (settings.hasRefreshToken) {
+                                    R.string.settings_token_refreshable
+                                } else {
+                                    R.string.settings_token_not_refreshable
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_profile_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LabeledField(
+                        label = stringResource(R.string.settings_name),
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        lines = 1,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_headline),
+                        value = headline,
+                        onValueChange = { headline = it },
+                        required = true,
+                        lines = 2,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_position),
+                        value = position,
+                        onValueChange = { position = it },
+                        required = true,
+                        lines = 2,
+                    )
+                    TextButton(onClick = { viewModel.saveProfile(name, headline, position) }) {
+                        Text(stringResource(R.string.common_save))
+                    }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_voice_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_voice_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_voice_section),
+                        value = voice,
+                        onValueChange = { voice = it },
+                        lines = 10,
+                    )
+                    TextButton(onClick = { viewModel.saveVoice(voice) }) {
+                        Text(stringResource(R.string.common_save))
+                    }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_llm_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_llm_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_llm_presets),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (preset in LlmPresets.KEYED) {
+                            PresetButton(preset, baseUrl, onPick = { baseUrl = preset.baseUrl; model = preset.model })
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_llm_presets_keyless),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (preset in LlmPresets.KEYLESS) {
+                            PresetButton(preset, baseUrl, onPick = { baseUrl = preset.baseUrl; model = preset.model })
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.settings_llm_presets_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_llm_base_url),
+                        value = baseUrl,
+                        onValueChange = { baseUrl = it },
+                        singleLine = true,
+                        lines = 1,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_llm_model),
+                        value = model,
+                        onValueChange = { model = it },
+                        singleLine = true,
+                        lines = 1,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.settings_llm_key),
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        hint = when {
+                            LlmPresets.isKeyless(baseUrl) -> stringResource(R.string.settings_llm_key_not_needed)
+                            settings.hasLlmApiKey -> stringResource(R.string.settings_llm_key_kept)
+                            else -> null
+                        },
+                        singleLine = true,
+                        lines = 1,
+                        secret = true,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            onClick = {
+                                viewModel.saveLlm(baseUrl, model, apiKey)
+                                apiKey = ""
+                            },
+                        ) { Text(stringResource(R.string.common_save)) }
+                        TextButton(
+                            onClick = {
+                                // Test the values on screen, not an older saved key or URL.
+                                viewModel.saveLlm(baseUrl, model, apiKey)
+                                apiKey = ""
+                                viewModel.testLlm()
+                            },
+                            enabled = !ui.testing,
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (ui.testing) R.string.settings_testing_llm else R.string.settings_test_llm,
+                                ),
+                            )
+                        }
+                        if (settings.hasLlmApiKey) {
+                            TextButton(
+                                onClick = {
+                                    apiKey = ""
+                                    viewModel.clearLlmKey()
+                                },
+                            ) { Text(stringResource(R.string.settings_llm_clear_key)) }
+                        }
+                    }
+                    ui.testResult?.let { Banner(it) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_token_saver),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_token_saver_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = settings.saveTokens,
+                            onCheckedChange = viewModel::setTokenSaving,
+                        )
+                    }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_about_title)) {
+                Text(
+                    text = stringResource(R.string.settings_about_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun PresetButton(preset: app.linkedinagent.net.LlmPreset, baseUrl: String, onPick: () -> Unit) {
+    val selected = baseUrl.trim().trimEnd('/') == preset.baseUrl
+    OutlinedButton(onClick = onPick, enabled = !selected) {
+        Text(if (selected) "✓ " + preset.name else preset.name)
+    }
+}
+
+private fun formatDate(epochMillis: Long): String = DateTimeFormatter
+    .ofPattern("yyyy-MM-dd HH:mm")
+    .withZone(ZoneId.systemDefault())
+    .format(Instant.ofEpochMilli(epochMillis))

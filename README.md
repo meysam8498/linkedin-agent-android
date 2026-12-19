@@ -1,0 +1,291 @@
+# LinkedIn Agent (Android)
+
+An Android app that runs the workflow of
+[github.com/pedrambuilds/linkedin-agent-skill](https://github.com/pedrambuilds/linkedin-agent-skill)
+on your phone. The repo is the source of truth: its eleven skills, 21 hook formulas, 100-point
+profile rubric, voice file and humanizer are bundled and used as-is (copied at commit
+`f919996da17c6243432e77fb22ade7cd1efa93d9`, MIT license).
+
+The app writes with you. It never posts, comments, messages or automates the LinkedIn UI.
+Every draft is copied and pasted by you, which is exactly what the repo requires.
+
+## What the app does
+
+| Repo command | In the app | Where it runs |
+| --- | --- | --- |
+| `/li-post` | **Post**: step 3 gives three hooks from the 21 formulas, you pick one, step 4 writes the post, the humanizer cleans and scores it | LLM + local humanizer |
+| `/li-comment` | **Comment**: two comments from two different moves | LLM + local humanizer |
+| `/li-reply` | **Reply**: comments sorted into LEAD, QUESTION, PEER, PUSHBACK, FAN, NOISE, then replies | LLM + local humanizer |
+| `/li-profile` | **Profile score**: 10-part rubric out of 100, then rewrites that cost the most | LLM + local humanizer |
+| `/li-plan` | **Weekly plan**: posts per day, time, hook number, and ten people | LLM |
+| `/li-human` | **Humanizer**: characters, punctuation, stock words and filler out; five checks scored | On the phone, no network |
+| `/li-carousel` | **Carousel**: slide copy, cover, post text, plus a 1080×1350 PDF you can share | LLM + local PDF |
+| `/li-repurpose` | **Repurpose**: one long piece into a week of posts | LLM + local humanizer |
+| `/li-dm` | **Outreach (DM)**: connection note with its character count, first message, two follow-ups | LLM + local humanizer |
+| `/li-inbox` | **Inbox**: BUY, JOB, PEER, FAVOR, BOT, with the replies worth sending | LLM + local humanizer |
+| `/li-audit` | **Post audit**: engagement rate, talk ratio, reach, what to stop | LLM |
+
+Two behaviours follow the repo exactly:
+
+- **Nothing is invented.** Prompts tell the model to write `[your number]` instead of making up
+  a number, client or result.
+- **Nothing is published.** `Mark as posted` writes a local `log.md`-style entry
+  (date, hook, first line). The weekly plan reads it so it does not repeat the last two weeks.
+
+The humanizer is a Kotlin port of `skills/li-human/humanizer.py`. It removes hidden characters,
+em dashes, curly quotes, about a hundred stock words and filler, then scores BURSTINESS,
+SPECIFICITY, SLOP DENSITY, FINGERPRINT and VOICE with the same thresholds. It is not an AI
+detector and the app says so.
+
+## LinkedIn access, and what is assisted
+
+The app uses LinkedIn's official **Sign In with LinkedIn using OpenID Connect** only:
+`openid profile email`, authorization code flow, token exchange, refresh when LinkedIn issues a
+refresh token, and `/v2/userinfo`.
+
+**Why some steps are assisted by design:**
+
+| Step | How it works | Why |
+| --- | --- | --- |
+| Publish a post, comment, reply, carousel, DM | The app prepares the text, you copy it into LinkedIn | The repo's rule is "the skills write, you paste"; LinkedIn's terms forbid automation of posting, commenting and messaging, and accounts get restricted |
+| Sort your own comments / inbox / analytics | You paste the text or numbers once | There is no self-serve LinkedIn API for reading a member's posts, comments, inbox or connections; `r_member_social`, connections and messaging access are restricted partner products |
+| Your headline and current position | Asked once in onboarding or Settings | `/v2/userinfo` returns `sub`, `name`, `given_name`, `family_name`, `picture`, `locale` and optionally `email`; it does not return headline or experience. The legacy profile APIs need restricted access |
+
+No scraping, no WebView automation, no password storage. Tokens and secrets are encrypted with
+a key in the Android Keystore (AES-256-GCM). Access tokens last 60 days; the app refreshes 5
+minutes before expiry, uses the refresh token when present, clears an invalid token, and falls
+back to a still-valid token on a network error.
+
+## Project layout
+
+```
+build.gradle.kts                  root build file
+settings.gradle.kts
+gradle.properties
+gradle/libs.versions.toml         version catalog (AGP 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00)
+gradle/wrapper/                   Gradle 9.9.4 wrapper
+app/build.gradle.kts              compileSdk 37.2 (compileSdk 37 + minor 2), targetSdk 37, minSdk 26
+app/proguard-rules.pro
+app/src/main/AndroidManifest.xml
+app/src/main/res/values/strings.xml        English UI
+app/src/main/res/values-fa/strings.xml     Persian UI
+app/src/main/res/values/themes.xml, colors.xml
+app/src/main/res/drawable/ic_launcher_foreground.xml
+app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+app/src/main/res/xml/file_paths.xml        FileProvider for the carousel PDF
+app/src/main/resources/skills/li-*/SKILL.md  the repo's skill instructions (prompts)
+app/src/main/resources/skills/li-post/voice-template.md
+app/src/main/resources/repo/hooks.json       21 hook formulas
+app/src/main/resources/repo/rubric.json      100-point profile rubric
+app/src/main/resources/repo/words.json       humanizer word lists
+app/src/main/java/app/linkedinagent/
+  LinkedInAgentApp.kt             Application + AppContainer
+  AppContainer.kt                 manual dependency container
+  core/Humanizer.kt               port of humanizer.py
+  core/HumanizerModels.kt
+  core/HumanizerData.kt
+  core/RepoAssets.kt              reads the bundled repo files
+  core/TokenSaver.kt              local prompt compaction before sending (no network)
+  net/Llm.kt                      LlmClient interface, LlmConfig, typed errors
+  net/LlmPresets.kt               free provider presets (keyed and keyless)
+  net/OpenAiCompatibleClient.kt   the only place that calls an LLM
+  net/RetryPolicy.kt              429/5xx retry rule
+  linkedin/LinkedInConfig.kt      scopes, endpoints, token policy
+  linkedin/LinkedInOAuth.kt       authorize URL + deep-link callback parser
+  linkedin/LinkedInApiClient.kt   token exchange, refresh, /v2/userinfo
+  linkedin/LinkedInAuthManager.kt sign-in, refresh, disconnect
+  data/SecureStore.kt             Android Keystore encryption
+  data/SettingsRepository.kt
+  data/TokenRepository.kt
+  data/LogRepository.kt           local post log
+  workflow/WorkflowCatalog.kt     the eleven workflows and their inputs
+  workflow/RepoCatalog.kt         hooks and rubric loaders
+  workflow/PromptBuilder.kt       skill text + profile context + JSON contract
+  workflow/ResultParser.kt
+  workflow/WorkflowEngine.kt      hook step, post step, local humanizer, voice builder
+  ui/MainActivity.kt              single activity, Compose, RTL + language switching
+  ui/MainViewModel.kt
+  ui/WorkflowViewModel.kt
+  ui/HomeScreen.kt, OnboardingScreen.kt, WorkflowScreen.kt, SettingsScreen.kt
+  ui/Components.kt, HumanizerText.kt, ErrorMessages.kt, LocaleHelper.kt, CarouselPdf.kt
+  ui/theme/Theme.kt
+app/src/test/java/app/linkedinagent/  unit tests (50)
+oauth-redirect/index.html        static redirect page for LinkedIn
+```
+
+## Setup
+
+### 1. Create the LinkedIn developer app
+
+**A personal LinkedIn account cannot create an app on its own.** LinkedIn asks for a
+**LinkedIn Company Page** when you create an app, and the Page is tied to that app for good.
+The Page is free. You do not need a company, a business email or a paid product.
+
+1. **Create the Page first.** In LinkedIn, open **For Business** → **Create a Company Page**,
+   or go to <https://www.linkedin.com/company/setup/new/>. Pick a Page type (for example
+   *Small business*), enter any name and your profile as the Page admin, and publish it.
+   Note: the Page URL name is permanent.
+2. **Create the app.** Open <https://developer.linkedin.com> → **My apps** → **Create app**.
+   Fill in the app name, the **LinkedIn Page** you just made, a privacy policy URL, and an
+   app logo. Then accept the terms.
+3. In **Products**, add **Sign In with LinkedIn using OpenID Connect**. That product grants
+   `openid`, `profile` and `email` (the only scopes this app asks for). It is self-serve and
+   usually activates right away.
+4. In **Auth**, copy the **Client ID** and **Primary Client Secret**.
+5. Add an **Authorized redirect URL**. LinkedIn requires an absolute HTTPS URL with no
+   fragment. A static page is enough; the app has one in `oauth-redirect/index.html`.
+
+Note: a new app starts in **Development mode**. In that mode, only app admins listed under
+**Settings → App admins** can sign in. For your own account that is enough: add your profile
+as an app admin, or check that the Page admin who created the app is already listed.
+
+### 2. Host the redirect page
+
+Publish `oauth-redirect/index.html` anywhere over HTTPS (GitHub Pages, Netlify, your site).
+Use its URL, for example `https://your-name.github.io/linkedin-agent/oauth-redirect/`, as the
+Authorized redirect URL in LinkedIn and as the **Redirect URL** in the app.
+
+The page takes `code` and `state` from the query and opens
+`linkedinagent://oauth?code=...&state=...`. The app then exchanges the code. No server-side
+secret is needed on that page.
+
+### 3. Put in your keys
+
+In the app: **Settings**.
+
+- **LinkedIn**: Client ID, Client secret, Redirect URL → **Save** / **Connect**.
+  The secret goes to the Android Keystore and is never compiled in.
+- **LLM API**: pick a free provider preset, or type any OpenAI-compatible base URL and model
+  (default `https://api.openai.com/v1` / `gpt-4o-mini`), then tap **Test connection**.
+  - **With an API key**: Groq, Google AI Studio, OpenRouter. Pick one and paste its key.
+    The key is stored encrypted and read per request.
+  - **No API key needed**: LLM7 (`turbo`), Kilo Gateway (`kilo-auto/free`), OVHcloud
+    (`Mistral-Small-3.2-24B-Instruct-2506`). Pick one and leave the key empty. These routes are
+    slow and rate limited, and the provider may log prompts, so do not paste secrets. A key is
+    optional for higher limits. Model ids change over time; the model field is editable.
+  - **Clear key** removes a saved key, for example when you switch from a keyed provider to a
+    no-key one.
+  - **Save tokens before sending** (on by default) runs a local compressor on the prompt first.
+    It removes extra spaces, hidden characters and exact repeated lines or paragraphs. It runs
+    on the phone with no network and does not reword the skill instructions or your text.
+- **Professional context**: headline, current position, name. The LinkedIn API does not return
+  the headline or position, so onboarding asks once. Every prompt includes them.
+- **Voice**: build it from three posts in onboarding, or edit `voice.md` here.
+
+No API key is hard-coded anywhere. There is no config file to edit.
+
+### 4. Check these common setup errors
+
+| What you see | What to check |
+| --- | --- |
+| LinkedIn shows "The redirect_uri does not match the registered value" or a similar error page before sign-in | The **Authorized redirect URL** in LinkedIn and the **Redirect URL** in the app must be identical, character for character: same scheme (`https`), same host, same path, same trailing slash or none. No fragment (`#`). |
+| LinkedIn shows "invalid client_id" or "The client_id is not allowed" | The **Client ID** in the app is wrong or has extra spaces. Copy it again from **Auth**. Also confirm the app is in Development mode and your profile is an **App admin**. |
+| LinkedIn shows "unauthorized_scope_error" or "Not enough permissions to access" | The product **Sign In with LinkedIn using OpenID Connect** is not added under **Products**, or it is still pending. Wait until it shows as active. |
+| After sign-in the browser stays on the redirect page and the app does not open | The hosted page is not `oauth-redirect/index.html` unchanged, or it is not served over HTTPS. Open the redirect URL in a browser and check that it forwards `code` and `state` to `linkedinagent://oauth`. |
+| App shows "Sign-in was cancelled" right after the page | You closed the consent screen, or the redirect page was opened without `code` / `state`. Run **Connect LinkedIn** again from the app. |
+| App shows "the security state did not match" | The sign-in link was old, or sign-in was started twice. Tap **Connect LinkedIn** again and finish in the same browser. Codes are short-lived and single-use. |
+| App shows "LinkedIn rejected the token" or "LinkedIn app credentials are incomplete" | The **Client secret** is wrong (copy the **Primary Client Secret**), or one of the three LinkedIn fields is empty. Enter them in **Settings** and tap **Connect** again. |
+| App shows "No app found to open the LinkedIn sign-in page" | No browser is installed on the phone. Install or enable a browser and try again. |
+| App shows "Network error" or "The request timed out" | Check the phone's internet connection. LinkedIn sign-in also needs access to `www.linkedin.com` and `api.linkedin.com`. |
+| LLM **Test connection** fails with "rejected the key" | The **API key** does not match the provider in the **Base URL**. Copy the key again. |
+| LLM **Test connection** fails with a 4xx error or "returned an error" | The **Model** name is not offered by your provider. Use a model your provider lists. |
+| LLM **Test connection** fails with "Network error" or "timed out" | Check the **Base URL** (for example `https://api.openai.com/v1`, no trailing slash needed) and the phone's connection. |
+| LLM **Test connection** fails with "Rate limited" | Your provider's quota or credit is used up. Check your provider dashboard, then try again. No-key providers also have low limits; wait a minute, pick another preset, or add an optional key for higher limits. |
+| LLM **Test connection** fails with "rejected the key" or 401 right after you switched to a no-key provider | An old key from another provider is still saved. Tap **Clear key**, leave the key empty, and test again. |
+| "No LLM API key" banner or message appears with a no-key provider | Check the **Base URL** matches a no-key preset exactly (pick the preset again) and tap **Save**. |
+| LinkedIn sign-in works but no headline or position appear | This is expected. The official API does not return them. Enter them in **Settings → Professional context**; every workflow uses them. |
+
+### 5. Build and run
+
+Requirements: JDK 17+ (JDK 21 used here), Android SDK platform 37.2 and build-tools 37.0.0.
+
+```bash
+# point Gradle at your SDK
+echo "sdk.dir=$HOME/Android/Sdk" > local.properties
+
+./gradlew :app:assembleDebug          # APK at app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest      # 50 unit tests
+./gradlew installDebug                # with a device or emulator connected
+```
+
+Or open the folder in Android Studio and press Run.
+
+## Free LLM routes and token saving
+
+Two kinds of free providers are built in as presets:
+
+| Preset | Key | Base URL | Model | Notes |
+| --- | --- | --- | --- | --- |
+| Groq | Yes | `https://api.groq.com/openai/v1` | `openai/gpt-oss-120b` | Free tier, key from console.groq.com/keys |
+| Google AI Studio | Yes | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-3.8-flash` | Free tier may use prompts for training outside EEA/UK/Switzerland |
+| OpenRouter | Yes | `https://openrouter.ai/api/v1` | `google/gemma-4-31b-it:free` | Free models end in `:free` |
+| LLM7 | No | `https://api.llm7.io/v1` | `turbo` | Anonymous limits: 10 requests/min, 500K tokens/day; free token raises them |
+| Kilo Gateway | No | `https://api.kilo.ai/api/gateway` | `kilo-auto/free` | 200 requests/hour per IP; upstream may log prompts |
+| OVHcloud | No | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` | `Mistral-Small-3.2-24B-Instruct-2506` | 2 requests/min per IP; EU-hosted, OVHcloud says data is not stored |
+
+The three no-key presets answered a real chat completion on 2026-12-19 without an API key.
+Limits and model names are controlled by the providers and can change.
+
+`core/TokenSaver.kt` is a local, deterministic prompt compressor. Its rules come from the
+"tier 1" steps of the token-saving repos listed in `NOTICE.md`: normalize line endings and
+whitespace, remove zero-width space, BOM and soft hyphen (Persian ZWNJ is kept), remove exact
+duplicate lines and paragraphs. It never calls a model or the network, and it never drops
+content. Turn it off in **Settings → LLM API** if you want the prompt sent exactly as built.
+
+## Security and error handling
+
+- Secrets: AES-256-GCM with a non-exportable Android Keystore key; only ciphertext in prefs.
+- OAuth `state` is random per attempt, saved so it survives Android killing the app while the browser is open, and checked on return.
+- Token expiry: refresh 5 minutes early, refresh-token grant when LinkedIn provides one,
+  re-connect when it does not. Invalid tokens are cleared.
+- `429` from the LLM or LinkedIn: shown with the retry delay; LLM and token calls retry twice
+  with `Retry-After` (capped at 15 s). Network timeouts and 5xx errors get clear messages.
+- `allowBackup="false"`; no token is exported. The carousel PDF is shared through a scoped
+  FileProvider.
+- If the model returns something that is not the requested JSON, the app shows the raw text
+  instead of pretending it parsed.
+
+## Assumptions and limits (please correct me if you want them different)
+
+1. The repo was reachable. It is a pack of eleven Claude skills, not an API client. This app
+   therefore reproduces the skills' instructions and data, and adds LinkedIn sign-in.
+2. Because the repo says "the skills write, you paste" and forbids automating LinkedIn, the app
+   does not request `w_member_social` and does not publish. If you want one-tap publishing, that
+   is a deliberate change of behaviour and would need the "Share on LinkedIn" product.
+3. Headline and current position are user-entered once, because the official userinfo endpoint
+   does not expose them.
+4. Inbox, replies, comments and analytics are pasted by you, because no self-serve LinkedIn API
+   exposes them.
+5. The LinkedIn token exchange needs the client secret, so it runs on the phone with the secret
+   you enter. For a public Play Store release, move the exchange to a backend or ask LinkedIn to
+   enable its native PKCE flow. Personal use as built here stores it encrypted.
+6. Generated text follows the language you write in and the UI language (English or Persian).
+   The humanizer's checks are tuned for English, as in the repo; cleaning and scoring still run
+   on Persian text, but BURSTINESS, SPECIFICITY and VOICE are English heuristics.
+7. The carousel PDF is rendered locally with Android's PdfDocument (text only, no brand images).
+   The repo's HTML + headless-Chrome route is not available on a phone.
+
+## Tests
+
+`app/src/test/java/app/linkedinagent/` covers 50 tests:
+
+- humanizer cleaning and scoring (hidden characters, dashes, quotes, swaps, filler, URLs, flags,
+  fingerprint cap, verdicts, determinism);
+- the bundled repo data (11 skills, 21 hooks, 10 rubric parts / 100 points, word lists);
+- prompt building (profile context, voice, log, hook and rubric references, JSON contract);
+- result parsing (JSON, fenced JSON, plain-text fallback);
+- OAuth URL and callback parsing, state, token expiry and refresh rules;
+- retry/backoff rules;
+- workflow engine (drafts humanized, analysis untouched, humanizer offline, two-step post,
+  voice builder, prompt compaction on and off);
+- token saver (spaces, hidden characters, duplicate lines and paragraphs, Persian ZWNJ kept,
+  deterministic output, token estimate);
+- provider presets (keyed presets need a key, keyless presets work with no key, distinct URLs).
+
+## License and attribution
+
+The app code is yours to use. The skill instructions and data in
+`app/src/main/resources/` come from
+[pedrambuilds/linkedin-agent-skill](https://github.com/pedrambuilds/linkedin-agent-skill),
+MIT license; see `app/src/main/resources/LICENSE-linkedin-agent-skill.txt`. Not affiliated
+with LinkedIn.

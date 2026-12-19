@@ -1,0 +1,123 @@
+package app.linkedinagent.net
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.net.SocketTimeoutException
+
+/**
+ * OpenAI-compatible chat completions client with clear errors and retry on 429 and 5xx.
+ * The API key is read from settings on every call; it is never compiled into the app.
+ */
+class OpenAiCompatibleClient(
+    private val http: OkHttpClient,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : LlmClient {
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    override suspend fun complete(system: String, user: String, config: LlmConfig): String {
+        if (!config.isUsable) throw LlmException.NoKey
+
+        val payload = buildJsonObject {
+            put("model", config.model)
+            put("temperature", config.temperature)
+            put("max_tokens", config.maxTokens)
+            put("messages", buildJsonArray {
+                add(buildJsonObject {
+                    put("role", "system")
+                    put("content", system)
+                })
+                add(buildJsonObject {
+                    put("role", "user")
+                    put("content", user)
+                })
+            })
+        }.toString()
+
+        var lastError: LlmException? = null
+        for (attempt in 0..RetryPolicy.MAX_RETRIES) {
+            val result = runCatching { request(payload, config) }
+                .getOrElse { error -> throw mapError(error) }
+            when (result) {
+                is Attempt.Success -> return result.content
+                is Attempt.Failure -> {
+                    lastError = result.error
+                    if (attempt == RetryPolicy.MAX_RETRIES) break
+                    if (!result.retryable) throw result.error
+                    delay(RetryPolicy.delayMillis(attempt, result.retryAfter))
+                }
+            }
+        }
+        throw lastError ?: LlmException.Network
+    }
+
+    private sealed interface Attempt {
+        data class Success(val content: String) : Attempt
+        data class Failure(val error: LlmException, val retryable: Boolean, val retryAfter: Int? = null) : Attempt
+    }
+
+    private suspend fun request(payload: String, config: LlmConfig): Attempt = withContext(dispatcher) {
+        // Keyless providers get no Authorization header. Optional keys still work when present.
+        val builder = Request.Builder()
+            .url(config.completionsUrl)
+            .header("Accept", "application/json")
+            .post(payload.toRequestBody(JSON_MEDIA))
+        if (config.apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${config.apiKey}")
+        val request = builder.build()
+
+        http.newCall(request).execute().use { response ->
+            val body = response.body.string()
+            if (!response.isSuccessful) {
+                val error = when {
+                    response.code == 401 || response.code == 403 -> LlmException.Unauthorized
+                    response.code == 429 -> LlmException.RateLimited(
+                        RetryPolicy.retryAfterSeconds(response.header("Retry-After")) ?: 5,
+                    )
+                    else -> LlmException.Server(response.code)
+                }
+                return@withContext Attempt.Failure(
+                    error = error,
+                    retryable = RetryPolicy.shouldRetry(response.code),
+                    retryAfter = RetryPolicy.retryAfterSeconds(response.header("Retry-After")),
+                )
+            }
+            val content = extractContent(body)
+                ?: return@withContext Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
+            Attempt.Success(content)
+        }
+    }
+
+    private fun extractContent(body: String): String? = runCatching {
+        val root = Json.parseToJsonElement(body).jsonObject
+        val choices = root["choices"] as? JsonArray ?: return@runCatching null
+        val firstChoice = choices.firstOrNull()?.jsonObject ?: return@runCatching null
+        val message = firstChoice["message"]?.jsonObject ?: return@runCatching null
+        message["content"]?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+    private fun mapError(error: Throwable): LlmException = when (error) {
+        is LlmException -> error
+        is SocketTimeoutException -> LlmException.Timeout
+        is IOException -> LlmException.Network
+        else -> LlmException.BadResponse(error.message ?: error::class.java.simpleName)
+    }
+
+    private companion object {
+        val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+    }
+}

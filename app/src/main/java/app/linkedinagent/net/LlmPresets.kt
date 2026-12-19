@@ -1,0 +1,74 @@
+package app.linkedinagent.net
+
+/**
+ * A free OpenAI-compatible provider. Choosing it fills the base URL and model.
+ * Keyed presets need the user's own API key (never bundled). Keyless presets work with no
+ * key at all, with lower limits; a key is optional and raises the limits.
+ */
+data class LlmPreset(
+    val name: String,
+    val baseUrl: String,
+    val model: String,
+    val keyPage: String,
+    val keyless: Boolean = false,
+)
+
+object LlmPresets {
+    /** Model ids can change; the model field stays editable in Settings. */
+    val KEYED: List<LlmPreset> = listOf(
+        LlmPreset(
+            name = "Groq",
+            baseUrl = "https://api.groq.com/openai/v1",
+            model = "openai/gpt-oss-120b",
+            keyPage = "console.groq.com/keys",
+        ),
+        LlmPreset(
+            name = "Google AI Studio",
+            baseUrl = "https://generativelanguage.googleapis.com/v1beta/openai",
+            model = "gemini-3.8-flash",
+            keyPage = "aistudio.google.com/apikey",
+        ),
+        LlmPreset(
+            name = "OpenRouter",
+            baseUrl = "https://openrouter.ai/api/v1",
+            model = "google/gemma-4-31b-it:free",
+            keyPage = "openrouter.ai/keys",
+        ),
+    )
+
+    /**
+     * Anonymous routes that answered a real chat completion on 2026-12-19.
+     * They are slow and rate limited, and the provider may log prompts.
+     */
+    val KEYLESS: List<LlmPreset> = listOf(
+        LlmPreset(
+            name = "LLM7",
+            baseUrl = "https://api.llm7.io/v1",
+            model = "turbo",
+            keyPage = "token.llm7.io",
+            keyless = true,
+        ),
+        LlmPreset(
+            name = "Kilo Gateway",
+            baseUrl = "https://api.kilo.ai/api/gateway",
+            model = "kilo-auto/free",
+            keyPage = "kilo.ai",
+            keyless = true,
+        ),
+        LlmPreset(
+            name = "OVHcloud",
+            baseUrl = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+            model = "Mistral-Small-3.2-24B-Instruct-2506",
+            keyPage = "endpoints.ai.cloud.ovh.net",
+            keyless = true,
+        ),
+    )
+
+    val FREE: List<LlmPreset> = KEYED + KEYLESS
+
+    /** True when the base URL is one of the keyless presets. */
+    fun isKeyless(baseUrl: String): Boolean {
+        val url = baseUrl.trim().trimEnd('/')
+        return KEYLESS.any { it.baseUrl == url }
+    }
+}

@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LinkedIn Agent</string>
+
+    <!-- Common -->
+    <string name="common_back">بازگشت</string>
+    <string name="common_copy">کپی</string>
+    <string name="common_copied">کپی شد</string>
+    <string name="common_save">ذخیره</string>
+    <string name="common_saved">ذخیره شد</string>
+    <string name="common_cancel">انصراف</string>
+    <string name="common_ok">باشه</string>
+    <string name="common_clear">پاک کردن</string>
+    <string name="common_run">اجرا</string>
+    <string name="common_running">در حال انجام…</string>
+    <string name="common_open_settings">باز کردن تنظیمات</string>
+    <string name="common_retry">تلاش دوباره</string>
+    <string name="common_required">الزامی</string>
+    <string name="common_optional">اختیاری</string>
+    <string name="common_assisted_note">هیچ چیزی تا وقتی خودت نگویی بله روی لینکدین نمی‌رود. متن را مرور کن، کپی کن و خودت در لینکدین بچسبان.</string>
+
+    <!-- Home -->
+    <string name="home_title">LinkedIn Agent</string>
+    <string name="home_subtitle">هم‌نویسنده‌ات برای لینکدین، بر پایهٔ یازده مهارت li-*. هیچ چیزی به‌جای تو منتشر نمی‌شود.</string>
+    <string name="home_context_title">زمینهٔ حرفه‌ای تو</string>
+    <string name="home_context_empty">عنوان نمایه و سمت فعلی‌ات را وارد کن تا هر خروجی با کارت جور باشد.</string>
+    <string name="home_context_line">%1$s · %2$s</string>
+    <string name="home_edit_context">ویرایش زمینهٔ نمایه</string>
+    <string name="home_linkedin_connected">لینکدین متصل است: %1$s</string>
+    <string name="home_linkedin_not_connected">لینکدین متصل نیست</string>
+    <string name="home_connect_linkedin">اتصال به لینکدین</string>
+    <string name="home_settings">تنظیمات</string>
+    <string name="home_workflows_title">گردش‌کارها</string>
+    <string name="home_no_llm_key">هنوز کلید API مدل زبانی نداری. برای اجرای گردش‌کارهای هوش مصنوعی آن را در تنظیمات وارد کن. انسان‌ساز بدون کلید کار می‌کند.</string>
+    <string name="home_no_voice">هنوز پروندهٔ صدای تو ساخته نشده. سه نوشتهٔ خودت را در تنظیمات ← صدا وارد کن.</string>
+    <string name="home_local_badge">روی همین گوشی</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">زمینه‌ات را تنظیم کن</string>
+    <string name="onboarding_subtitle">همهٔ گردش‌کارها از این استفاده می‌کنند تا لحن، موضوع‌ها، مخاطب هدف و واژه‌ها را شکل دهند. ورود با لینکدین عنوان نمایه و سمت تو را برنمی‌گرداند، پس آن‌ها را یک بار اینجا وارد کن.</string>
+    <string name="onboarding_profile_section">نمایه</string>
+    <string name="onboarding_name">نامی که با آن می‌نویسی</string>
+    <string name="onboarding_headline">عنوان نمایه</string>
+    <string name="onboarding_headline_hint">مثال: به بنیان‌گذاران B2B کمک می‌کنم تماس‌های مشتری را به سرنخ ورودی تبدیل کنند</string>
+    <string name="onboarding_position">سمت فعلی</string>
+    <string name="onboarding_position_hint">مثال: مدیر رشد در یک آژانس ۱۲ نفره</string>
+    <string name="onboarding_voice_section">صدای تو</string>
+    <string name="onboarding_voice_hint">حداکثر سه نوشتهٔ خودت را اینجا بچسبان. برنامه از آن‌ها پروندهٔ صدا می‌سازد، همان‌طور که ترفند صدای مخزن کار می‌کند. بعداً هم می‌توانی در تنظیمات انجامش دهی.</string>
+    <string name="onboarding_post_1">نوشتهٔ ۱</string>
+    <string name="onboarding_post_2">نوشتهٔ ۲</string>
+    <string name="onboarding_post_3">نوشتهٔ ۳</string>
+    <string name="onboarding_generate_voice">ساختن پروندهٔ صدای من</string>
+    <string name="onboarding_generating_voice">در حال ساختن پروندهٔ صدا…</string>
+    <string name="onboarding_voice_built">پروندهٔ صدا ذخیره شد. همهٔ گردش‌کارها آن را می‌خوانند.</string>
+    <string name="onboarding_voice_no_key">اول کلید API مدل زبانی را در تنظیمات وارد کن، یا فعلاً این مرحله را رد کن.</string>
+    <string name="onboarding_voice_need_post">حداقل یک نوشتهٔ خودت را بچسبان.</string>
+    <string name="onboarding_save_continue">ذخیره و ادامه</string>
+    <string name="onboarding_fill_required">عنوان نمایه و سمت فعلی الزامی هستند.</string>
+    <string name="onboarding_language">زبان</string>
+    <string name="onboarding_language_en">English</string>
+    <string name="onboarding_language_fa">فارسی</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_language">زبان</string>
+    <string name="settings_linkedin_section">برنامهٔ لینکدین</string>
+    <string name="settings_linkedin_hint">در developer.linkedin.com یک برنامه بساز، محصول «Sign In with LinkedIn using OpenID Connect» را اضافه کن و نشانی بازگشت HTTPS خود را ثبت کن. نشانی بازگشت باید code و state را به linkedinagent://oauth بفرستد. صفحهٔ واسط ساده در README آمده است.</string>
+    <string name="settings_client_id">شناسهٔ مشتری (Client ID)</string>
+    <string name="settings_client_secret">رمز مشتری (Client secret)</string>
+    <string name="settings_client_secret_kept">رمز ذخیره شد. برای نگه داشتن رمز فعلی، این خانه را خالی بگذار.</string>
+    <string name="settings_redirect_uri">نشانی بازگشت (HTTPS)</string>
+    <string name="settings_redirect_uri_hint">https://your-site.example/oauth/callback</string>
+    <string name="settings_connect">اتصال به لینکدین</string>
+    <string name="settings_disconnect">قطع اتصال</string>
+    <string name="settings_connected_as">متصل با نام %1$s</string>
+    <string name="settings_token_expires">توکن دسترسی تا %1$s معتبر است</string>
+    <string name="settings_token_refreshable">توکن تازه‌سازی ذخیره شده است.</string>
+    <string name="settings_token_not_refreshable">لینکدین توکن تازه‌سازی نداد. با پایان اعتبار توکن، دوباره متصل شو.</string>
+    <string name="settings_linkedin_missing">اول Client ID، رمز مشتری و نشانی بازگشت را وارد کن.</string>
+    <string name="settings_profile_section">زمینهٔ حرفه‌ای</string>
+    <string name="settings_name">نامی که با آن می‌نویسی</string>
+    <string name="settings_headline">عنوان نمایه</string>
+    <string name="settings_position">سمت فعلی</string>
+    <string name="settings_profile_saved">زمینهٔ نمایه ذخیره شد.</string>
+    <string name="settings_profile_missing">عنوان نمایه و سمت فعلی الزامی هستند.</string>
+    <string name="settings_voice_section">پروندهٔ صدا (voice.md)</string>
+    <string name="settings_voice_hint">همهٔ گردش‌کارها این را می‌خوانند. آن را در شروع کار از سه نوشته‌ات بساز، یا اینجا ویرایشش کن.</string>
+    <string name="settings_llm_section">API مدل زبانی</string>
+    <string name="settings_llm_hint">کلید با Android Keystore ذخیره می‌شود و هیچ‌وقت در کد نمی‌آید. هر API سازگار با chat completions در سبک OpenAI کار می‌کند.</string>
+    <string name="settings_llm_presets">سرویس‌های رایگان با کلید API: یکی را انتخاب کن، بعد کلیدش را وارد کن</string>
+    <string name="settings_llm_presets_keyless">سرویس‌های رایگان بدون کلید API: یکی را انتخاب کن، کلید لازم نیست</string>
+    <string name="settings_llm_presets_hint">کلید گروه اول: console.groq.com/keys · aistudio.google.com/apikey · openrouter.ai/keys. سرویس‌های بدون کلید کندترند و محدودیت درخواست دارند و ممکن است متن را ثبت کنند؛ اطلاعات محرمانه در آن‌ها نچسبان. کلید اختیاری برای سهمیهٔ بیشتر: token.llm7.io · kilo.ai · endpoints.ai.cloud.ovh.net. شناسهٔ مدل ممکن است عوض شود؛ می‌توانی مدل را ویرایش کنی.</string>
+    <string name="settings_llm_key_not_needed">این سرویس به کلید نیاز ندارد. این خانه را خالی بگذار.</string>
+    <string name="settings_llm_clear_key">پاک کردن کلید</string>
+    <string name="settings_llm_base_url">نشانی پایه</string>
+    <string name="settings_llm_model">مدل</string>
+    <string name="settings_llm_key">کلید API</string>
+    <string name="settings_llm_key_kept">کلید ذخیره شد. برای نگه داشتن کلید فعلی، این خانه را خالی بگذار.</string>
+    <string name="settings_token_saver">کاهش مصرف توکن پیش از ارسال</string>
+    <string name="settings_token_saver_hint">روی همین گوشی و بدون شبکه اجرا می‌شود. پیش از ارسال، فاصله‌های اضافه، نویسه‌های پنهان و خط‌های تکراری را از پرامپت حذف می‌کند.</string>
+    <string name="settings_test_llm">آزمایش اتصال</string>
+    <string name="settings_testing_llm">در حال آزمایش…</string>
+    <string name="settings_test_ok">اتصال کار می‌کند.</string>
+    <string name="settings_test_failed">آزمایش ناموفق بود: %1$s</string>
+    <string name="settings_key_missing">اول کلید API مدل زبانی را وارد کن.</string>
+    <string name="settings_about_title">درباره</string>
+    <string name="settings_about_body">گردش‌کار از github.com/pedrambuilds/linkedin-agent-skill (مجوز MIT) آمده است. این برنامه قانون آن را رعایت می‌کند: هیچ چیزی بدون تأیید تو منتشر نمی‌شود و همهٔ پیش‌نویس‌ها را خودت کپی و جای‌گذاری می‌کنی. برنامه هیچ‌وقت رابط کاربری لینکدین را خودکار نمی‌کند و رمز لینکدین تو را ذخیره نمی‌کند. وابسته به لینکدین نیست.</string>
+
+    <!-- OAuth -->
+    <string name="oauth_opening">در حال باز کردن ورود لینکدین…</string>
+    <string name="oauth_cancelled">ورود لغو شد.</string>
+    <string name="oauth_state_mismatch">ورود ناموفق بود: مقدار امنیتی state یکی نبود. دوباره تلاش کن.</string>
+    <string name="oauth_success">به لینکدین با نام %1$s وارد شدی. عنوان نمایه و سمت در پاسخ API نبودند، پس زمینهٔ نمایه را پایین بررسی کن.</string>
+    <string name="oauth_failed">ورود ناموفق بود: %1$s</string>
+
+    <!-- Workflow screen -->
+    <string name="workflow_input_title">ورودی تو</string>
+    <string name="workflow_result_title">نتیجه</string>
+    <string name="workflow_hooks_title">سه شروع‌کننده. یکی را برای نوشتن پست انتخاب کن.</string>
+    <string name="workflow_use_hook">با این شروع بنویس</string>
+    <string name="workflow_hook_used">شروع انتخاب‌شده: %1$s</string>
+    <string name="workflow_pick_other">انتخاب شروع دیگر</string>
+    <string name="workflow_context_note">با زمینهٔ تو: %1$s</string>
+    <string name="workflow_humanize_scores">انسان‌ساز: %1$s ← %2$s</string>
+    <string name="workflow_mark_posted">علامت‌گذاری به‌عنوان منتشرشده</string>
+    <string name="workflow_marked_posted">در دفترچهٔ پست‌هایت ثبت شد.</string>
+    <string name="workflow_log_note">دفترچه فقط روی همین گوشی است و برنامهٔ هفتگی از آن برای جلوگیری از تکرار استفاده می‌کند. چیزی منتشر نمی‌کند.</string>
+    <string name="workflow_rewrite_notes">این‌ها را خودت بازنویسی کن</string>
+    <string name="workflow_clean_report">تغییرهای انسان‌ساز</string>
+    <string name="workflow_clean_hidden">%1$d نویسهٔ پنهان حذف شد</string>
+    <string name="workflow_clean_spaces">%1$d فاصلهٔ عجیب اصلاح شد</string>
+    <string name="workflow_clean_dashes">%1$d خط تیرهٔ بلند به ویرگول تبدیل شد</string>
+    <string name="workflow_clean_quotes">%1$d گیومهٔ خمیده صاف شد</string>
+    <string name="workflow_clean_other">%1$d نشانهٔ دیگر اصلاح شد</string>
+    <string name="workflow_clean_swaps">%1$d واژه جایگزین شد</string>
+    <string name="workflow_clean_cuts">%1$d عبارت پُرکننده حذف شد</string>
+    <string name="workflow_input_missing">این‌ها را پر کن: %1$s</string>
+    <string name="workflow_needs_key">این گردش‌کار به کلید API مدل زبانی نیاز دارد. آن را در تنظیمات وارد کن.</string>
+
+    <!-- Humanizer screen -->
+    <string name="human_input_label">متنی که تمیز و امتیازدهی شود</string>
+    <string name="human_result_title">متن تمیزشده</string>
+    <string name="human_score_before">قبل</string>
+    <string name="human_score_after">بعد</string>
+    <string name="human_verdict_too_short">برای امتیاز کوتاه است: به یادداشت‌ها نگاه کن</string>
+    <string name="human_too_short_note">کمتر از ۲۵ واژه. از تغییرها و یادداشت‌ها استفاده کن.</string>
+    <string name="human_check_burstiness">تنوع طول جمله</string>
+    <string name="human_check_specificity">ویژگی و جزئیات</string>
+    <string name="human_check_slop">واژه‌های کلیشه‌ای</string>
+    <string name="human_check_fingerprint">اثر انگشت</string>
+    <string name="human_check_voice">صدا</string>
+    <string name="human_disclaimer">این‌ها پنج بررسی روی همین گوشی هستند. این‌ها GPTZero یا هیچ آشکارساز دیگری نیستند و هیچ امتیازی تضمین نمی‌کند که پستی هرگز علامت‌گذاری نشود.</string>
+    <string name="human_overall">امتیاز کل %1$d</string>
+    <string name="human_weakest">ضعیف‌ترین: %1$s</string>
+
+    <!-- Errors -->
+    <string name="error_no_key">کلید API مدل زبانی نداری. آن را در تنظیمات وارد کن.</string>
+    <string name="error_bad_key">API مدل زبانی کلید را نپذیرفت. آن را در تنظیمات بررسی کن.</string>
+    <string name="error_rate_limited">محدودیت درخواست رسید. %1$d ثانیهٔ دیگر دوباره تلاش کن.</string>
+    <string name="error_network">خطای شبکه. اتصالت را بررسی کن و دوباره تلاش کن.</string>
+    <string name="error_server">سرویس خطا برگرداند (%1$d). دوباره تلاش کن.</string>
+    <string name="error_timeout">درخواست از مهلت گذشت. دوباره تلاش کن.</string>
+    <string name="error_bad_response">پاسخ مدل زبانی خوانا نبود. دوباره تلاش کن.</string>
+    <string name="error_unknown">مشکلی پیش آمد: %1$s</string>
+    <string name="error_linkedin_token">لینکدین توکن را نپذیرفت. دوباره متصل شو.</string>
+    <string name="error_linkedin_rate">محدودیت درخواست لینکدین رسید. بعداً دوباره تلاش کن.</string>
+
+    <!-- Workflow names and descriptions -->
+    <string name="wf_post_name">پست</string>
+    <string name="wf_post_desc">یک ایده تا یک پست: سه شروع‌کننده از ۲۱ فرمول، یک پیش‌نویس، و پیش از دیدن تو انسان‌سازی‌شده.</string>
+    <string name="wf_comment_name">کامنت</string>
+    <string name="wf_comment_desc">دو کامنت برای پست دیگران از هفت حرکت. هیچ‌وقت «پست عالی بود!».</string>
+    <string name="wf_reply_name">پاسخ</string>
+    <string name="wf_reply_desc">کامنت‌ها را به LEAD، QUESTION، PEER، PUSHBACK، FAN و NOISE دسته‌بندی می‌کند و به همین ترتیب پاسخ می‌دهد.</string>
+    <string name="wf_profile_name">امتیاز نمایه</string>
+    <string name="wf_profile_desc">نمایه‌ات را با نظام ۱۰ بخشی از ۱۰۰ امتیاز می‌دهد و بخش‌هایی را که بیشترین امتیاز را می‌بازند بازنویسی می‌کند.</string>
+    <string name="wf_plan_name">برنامهٔ هفتگی</string>
+    <string name="wf_plan_desc">هفته‌ات: هر روز چه بنویسی، چه ساعتی، با کدام شروع‌کننده، و با کدام ده نفر تعامل کنی.</string>
+    <string name="wf_human_name">انسان‌ساز</string>
+    <string name="wf_human_desc">خط تیرهٔ بلند، واژه‌های ماشینی، پُرکننده‌ها و نویسه‌های پنهان حذف می‌شوند؛ پنج بررسی امتیاز می‌گیرد. روی همین گوشی.</string>
+    <string name="wf_carousel_name">چرخ‌فلک</string>
+    <string name="wf_carousel_desc">متن اسلایدها، جلد، متن بالای آن، و یک PDF که خودت بارگذاری می‌کنی.</string>
+    <string name="wf_repurpose_name">بازآفرینی</string>
+    <string name="wf_repurpose_desc">یک ویدیو، خبرنامه یا متن گفتار را به یک هفته پست جداگانه تبدیل می‌کند.</string>
+    <string name="wf_dm_name">پیام مستقیم</string>
+    <string name="wf_dm_desc">یادداشت اتصال زیر ۲۰۰ نویسه، پیام اول و دو پیگیری.</string>
+    <string name="wf_inbox_name">صندوق پیام</string>
+    <string name="wf_inbox_desc">پیام‌ها را به BUY، JOB، PEER، FAVOR و BOT دسته‌بندی می‌کند و پاسخ‌های ارزشمند را می‌نویسد.</string>
+    <string name="wf_audit_name">بررسی پست‌ها</string>
+    <string name="wf_audit_desc">عددهای پست‌های گذشته‌ات را می‌خواند و می‌گوید چه چیزی جواب می‌دهد و چه چیزی را باید کنار بگذاری.</string>
+
+    <!-- Workflow inputs -->
+    <string name="f_post_idea">چه اتفاقی افتاد؟ یک رویداد واقعی، عدد یا نظر</string>
+    <string name="f_post_idea_hint">مثال: حالا پست‌هایم را یک‌جا در شب‌های یکشنبه می‌نویسم. ۲۰ دقیقه طول می‌کشد به‌جای ۵ ساعت.</string>
+    <string name="f_comment_post">متن پست او (اینجا بچسبان)</string>
+    <string name="f_comment_author">نام و نقش نویسنده (اختیاری)</string>
+    <string name="f_reply_comments">کامنت‌های پستت (با نام و نقش افراد بچسبان)</string>
+    <string name="f_reply_post">متن پستت (اختیاری)</string>
+    <string name="f_profile_headline">عنوان نمایهٔ فعلی</string>
+    <string name="f_profile_about">بخش دربارهٔ من (متن را بچسبان)</string>
+    <string name="f_profile_current_role">نقش فعلی (عنوان، شرکت، آنچه نوشته‌ای)</string>
+    <string name="f_profile_previous_role">نقش قبلی (اختیاری)</string>
+    <string name="f_profile_extras">بنر، بخش ویژه و توصیه‌نامه‌ها (بله/خیر و جزئیات)</string>
+    <string name="f_plan_offer">چه می‌فروشی و به چه کسی</string>
+    <string name="f_plan_topics">سه یا چهار موضوعی که می‌خواهی به آن‌ها شناخته شوی</string>
+    <string name="f_plan_events">این هفته چه اتفاقی افتاد (رویدادها، عددها، اشتباه‌های واقعی)</string>
+    <string name="f_plan_people">۱۰ تا ۲۰ نفر و شرکتی که می‌خواهی تو را ببینند (اختیاری)</string>
+    <string name="f_human_text">هر پست، کامنت، پاسخ یا پیامی را بچسبان</string>
+    <string name="f_carousel_idea">ایده یا مراحل تو (ترتیب مهم است)</string>
+    <string name="f_carousel_audience">برای چه کسی است (اختیاری)</string>
+    <string name="f_repurpose_source">متن کامل: گفتار، مقاله، خبرنامه یا یادداشت تماس</string>
+    <string name="f_repurpose_kind">نوع و طول منبع (اختیاری)</string>
+    <string name="f_dm_who">چه کسی: نام، نقش، شرکت</string>
+    <string name="f_dm_why">چرا حالا: دلیل واقعی برای نوشتن امروز</string>
+    <string name="f_dm_goal">در پایان چه می‌خواهی: گفت‌وگو، معرفی، کار، فروش</string>
+    <string name="f_inbox_messages">پیام‌هایت (با نام فرستنده بچسبان)</string>
+    <string name="f_audit_data">پست‌ها با بازدید، واکنش، کامنت و بازنشر</string>
+    <string name="f_audit_followers">تعداد دنبال‌کننده‌هایت، تقریبی (اختیاری)</string>
+
+    <!-- Humanizer report details -->
+    <string name="verdict_pass">قبول</string>
+    <string name="verdict_review">نیازمند بازبینی</string>
+    <string name="verdict_flagged">علامت‌خورده</string>
+    <string name="verdict_too_short">خیلی کوتاه</string>
+    <string name="human_no_changes">نشانهٔ ماشینی پیدا نشد. پیش‌نویس تمیز است.</string>
+    <string name="note_too_few_sentences">جمله‌ها برای داوری کم‌اند</string>
+    <string name="note_too_few_words">واژه‌ها برای داوری کم‌اند</string>
+    <string name="note_even_sentences">طول جمله‌ها بیش از حد یکسان است</string>
+    <string name="note_few_specifics">عدد یا نام کم است</string>
+    <string name="note_ai_words">%1$d واژهٔ ماشینی: %2$s</string>
+    <string name="note_hidden">%1$d نویسهٔ پنهان</string>
+    <string name="note_em_dashes">%1$d خط تیرهٔ بلند</string>
+    <string name="note_curly_quotes">%1$d گیومهٔ خمیده</string>
+    <string name="note_ellipsis">%1$d نویسهٔ سه‌نقطه</string>
+    <string name="note_more_spelled_out">«do not» بیشتر از «don\'t» است</string>
+    <string name="note_no_person">هیچ من، ما یا تو در متن نیست</string>
+    <string name="note_shapes">%1$d ساختار برای بازنویسی</string>
+    <string name="flag_not_just">اول می‌گوید چه چیزی نیست، بعد چه چیزی هست («نه فقط»)</string>
+    <string name="flag_it_is_pair">جفت «این X نیست. Y است.»</string>
+    <string name="flag_reflex_closer">پایان‌بندی خودکار که تعامل می‌خواهد</string>
+    <string name="flag_reveal_question">پرسش یک‌خطی برای غافلگیری</string>
+    <string name="flag_announce">نتیجه را اعلام می‌کند به‌جای اینکه بسازد</string>
+    <string name="flag_stock_announce">شروع کلیشه‌ای اعلان</string>
+    <string name="flag_list_three">با فهرست سه‌تایی تمام می‌شود</string>
+    <string name="flag_hashtags">%1$d هشتگ، حداکثر سه نگه دار</string>
+    <string name="flag_stock_emoji">%1$d ایموجی کلیشه‌ای</string>
+    <string name="flag_even_lines">همهٔ خط‌ها تقریباً هم‌طول هستند</string>
+    <string name="workflow_chars">%1$d نویسه</string>
+    <string name="workflow_share_pdf">هم‌رسانی PDF</string>
+    <string name="workflow_pdf_building">در حال ساخت PDF…</string>
+    <string name="workflow_pdf_failed">ساخت PDF ممکن نشد: %1$s</string>
+    <string name="error_linkedin_config">اطلاعات برنامهٔ لینکدین کامل نیست. Client ID، رمز و نشانی بازگشت را در تنظیمات پر کن.</string>
+    <string name="error_no_browser">برنامه‌ای برای باز کردن صفحهٔ ورود لینکدین پیدا نشد.</string>
+</resources>
