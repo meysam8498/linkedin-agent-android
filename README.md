@@ -9,6 +9,19 @@ profile rubric, voice file and humanizer are bundled and used as-is (copied at c
 The app writes with you. It never posts, comments, messages or automates the LinkedIn UI.
 Every draft is copied and pasted by you, which is exactly what the repo requires.
 
+## Download and install
+
+[**Download the APK (v0.1.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v0.1.0/linkedin-agent-debug.apk)
+
+1. Open the download link on your Android phone.
+2. Open the file. If Android asks, allow install from this source.
+3. Install the app and open it.
+
+The file is a debug build for testing. It needs Android 8.0 or newer. The same APK is in
+[`files/linkedin-agent-debug.apk`](files/linkedin-agent-debug.apk). See
+[Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
+SHA-256 (v0.1.0): `a9321ebee4f7d60d408dc6a206c3541b3895562cef96472e750f801a45e7fdf1`
+
 ## What the app does
 
 | Repo command | In the app | Where it runs |
