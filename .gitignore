@@ -10,5 +10,6 @@
 local.properties
 app/build/
 
-# Local build output and APK copies
-/files/
+# Local test screenshots and APK copies (the debug APK is kept in the repo)
+/files/*
+!/files/linkedin-agent-debug.apk
