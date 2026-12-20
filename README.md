@@ -11,7 +11,7 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 ## Download and install
 
-[**Download the APK (v1.1.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.1.0/linkedin-agent-release.apk)
+[**Download the APK (v1.2.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.2.0/linkedin-agent-release.apk)
 
 1. Open the download link on your Android phone.
 2. Open the file. If Android asks, allow install from this source.
@@ -19,7 +19,7 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 The file is a signed release build. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
-SHA-256 (v1.1.0): `f708f74fe40e8cdb44f653dd17f754972ed60ce29a0ec93dcce9e58585bd6f8d`
+SHA-256 (v1.2.0): `db5975cbcf95c1b7c721fd5221d8536f78f5d0960bcecc720092dddca7edcd7d`
 
 > Release signing: the release APK is signed with a key kept outside git. Any later build
 > signed with the same key can update it in place. A fork without the key falls back to the
