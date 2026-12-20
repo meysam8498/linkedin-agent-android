@@ -86,6 +86,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settingsRepo.setThemeMode(mode)
     }
 
+    fun resetTokens() {
+        settingsRepo.resetTokens()
+    }
+
     fun saveVoice(markdown: String) {
         settingsRepo.setVoice(markdown.trim())
         _state.update { it.copy(message = getString(R.string.common_saved), error = null) }

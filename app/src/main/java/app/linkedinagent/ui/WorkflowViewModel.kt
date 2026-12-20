@@ -37,6 +37,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         val pdfError: String? = null,
         val streamText: String = "",
         val pendingLarge: PendingLarge? = null,
+        val feedback: String = "",
     )
 
     private val _state = MutableStateFlow(UiState())
@@ -67,6 +68,20 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
     fun setInput(key: String, value: String) {
         _state.update { it.copy(inputs = it.inputs + (key to value), error = null) }
         persist()
+    }
+
+    fun setFeedback(value: String) {
+        _state.update { it.copy(feedback = value) }
+    }
+
+    fun retry() {
+        if (_state.value.busy) return
+        performRun()
+    }
+
+    fun regenerate() {
+        if (_state.value.busy) return
+        performRun()
     }
 
     /** Fills the first text field with text shared from another app. */
@@ -135,6 +150,17 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 pendingLarge = null,
             )
         }
+        val estimatedTokens = if (workflow.local) 0 else container.engine.estimateRunTokens(
+            workflow = workflow,
+            inputs = current.inputs,
+            context = container.userContext(),
+            saveTokens = config.saveTokens,
+        )
+        val feedbackExtra = if (current.feedback.isNotBlank()) {
+            mapOf("Feedback from the user" to current.feedback)
+        } else {
+            emptyMap()
+        }
         viewModelScope.launch {
             runCatching {
                 container.engine.run(
@@ -142,9 +168,11 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     inputs = current.inputs,
                     context = container.userContext(),
                     config = config,
+                    extra = feedbackExtra,
                     onDelta = ::appendStream,
                 )
             }.onSuccess { output ->
+                container.settings.addTokens(estimatedTokens)
                 _state.update {
                     it.copy(
                         busy = false,
@@ -190,6 +218,13 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         _state.update {
             it.copy(busy = true, error = null, loggedIndices = emptySet(), streamText = "", pendingLarge = null)
         }
+        val estimatedTokens = container.engine.estimatePostTokens(
+            idea = current.inputs["idea"].orEmpty(),
+            hookLabel = block.label,
+            hookLine = block.body,
+            context = container.userContext(),
+            saveTokens = config.saveTokens,
+        )
         viewModelScope.launch {
             runCatching {
                 container.engine.writePost(
@@ -201,6 +236,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     onDelta = ::appendStream,
                 )
             }.onSuccess { output ->
+                container.settings.addTokens(estimatedTokens)
                 _state.update {
                     it.copy(
                         busy = false,

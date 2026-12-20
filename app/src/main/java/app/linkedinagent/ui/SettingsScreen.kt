@@ -119,6 +119,13 @@ fun SettingsScreen(
                         },
                         enabled = language != "fa",
                     ) { Text(stringResource(R.string.onboarding_language_fa)) }
+                    OutlinedButton(
+                        onClick = {
+                            language = "es"
+                            onLanguageChange("es")
+                        },
+                        enabled = language != "es",
+                    ) { Text(stringResource(R.string.onboarding_language_es)) }
                 }
             }
 
@@ -465,6 +472,16 @@ fun SettingsScreen(
                             enabled = crashText.isNotBlank(),
                         ) { Text("Share") }
                     }
+                }
+            }
+
+            SectionCard(title = "Token usage") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Estimated tokens sent: ${ui.settings.totalTokensEstimated}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedButton(onClick = { viewModel.resetTokens() }) { Text("Reset") }
                 }
             }
 

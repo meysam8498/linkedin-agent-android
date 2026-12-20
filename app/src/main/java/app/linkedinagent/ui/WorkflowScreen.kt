@@ -136,6 +136,7 @@ fun WorkflowScreen(
                         TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.common_open_settings)) }
                     }
                     TextButton(onClick = vm::dismissError) { Text(stringResource(R.string.common_clear)) }
+                    TextButton(onClick = vm::retry) { Text(stringResource(R.string.common_retry)) }
                 }
             }
 
@@ -280,6 +281,22 @@ fun WorkflowScreen(
                             Text(stringResource(if (pdfBusy) R.string.workflow_pdf_building else R.string.workflow_share_pdf))
                         }
                         pdfError?.let { Banner(it, error = true) }
+                    }
+                }
+                SectionCard(title = "Improve result") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LabeledField(
+                            label = "Feedback for the next version",
+                            value = state.feedback,
+                            onValueChange = vm::setFeedback,
+                            lines = 2,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = vm::regenerate, enabled = !state.busy) {
+                                Text("Regenerate")
+                            }
+                            TextButton(onClick = vm::clearResult) { Text(stringResource(R.string.common_clear)) }
+                        }
                     }
                 }
                 Text(

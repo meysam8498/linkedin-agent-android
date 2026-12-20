@@ -34,6 +34,7 @@ data class AppSettings(
     val linkedInSubject: String = "",
     val linkedInTokenExpiresAt: Long = 0L,
     val hasRefreshToken: Boolean = false,
+    val totalTokensEstimated: Long = 0L,
 ) {
     val isLinkedInConnected: Boolean get() = linkedInSubject.isNotBlank()
     val hasVoice: Boolean get() = voiceMarkdown.isNotBlank()
@@ -101,6 +102,18 @@ class SettingsRepository(
         refresh()
     }
 
+    fun addTokens(count: Int) {
+        if (count <= 0) return
+        val current = prefs.getLong(KEY_TOTAL_TOKENS, 0L)
+        prefs.edit().putLong(KEY_TOTAL_TOKENS, current + count).apply()
+        refresh()
+    }
+
+    fun resetTokens() {
+        prefs.edit().putLong(KEY_TOTAL_TOKENS, 0L).apply()
+        refresh()
+    }
+
     fun clearLlmKey() {
         secrets.remove(SECRET_LLM_KEY)
         refresh()
@@ -160,7 +173,7 @@ class SettingsRepository(
     ) {
         val current = _settings.value
         prefs.edit()
-            .putString(KEY_LANGUAGE, if (language == "fa") "fa" else "en")
+            .putString(KEY_LANGUAGE, if (language in setOf("fa", "es")) language else "en")
             .putString(KEY_NAME, name.trim())
             .putString(KEY_HEADLINE, headline.trim())
             .putString(KEY_POSITION, position.trim())
@@ -222,6 +235,7 @@ class SettingsRepository(
         linkedInSubject = prefs.getString(KEY_LINKEDIN_SUBJECT, "").orEmpty(),
         linkedInTokenExpiresAt = prefs.getLong(KEY_LINKEDIN_EXPIRES_AT, 0L),
         hasRefreshToken = prefs.getBoolean(KEY_LINKEDIN_HAS_REFRESH, false),
+        totalTokensEstimated = prefs.getLong(KEY_TOTAL_TOKENS, 0L),
     )
 
     private fun refresh() {
@@ -248,6 +262,7 @@ class SettingsRepository(
         private const val KEY_LINKEDIN_EXPIRES_AT = "linkedin_expires_at"
         private const val KEY_LINKEDIN_HAS_REFRESH = "linkedin_has_refresh"
         private const val KEY_PENDING_OAUTH_STATE = "pending_oauth_state"
+        private const val KEY_TOTAL_TOKENS = "total_tokens_estimated"
         private const val SECRET_LLM_KEY = "llm_api_key"
         private const val SECRET_LINKEDIN_SECRET = "linkedin_client_secret"
 

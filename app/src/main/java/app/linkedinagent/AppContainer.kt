@@ -34,7 +34,7 @@ class AppContainer(context: Context) {
     val tokens = TokenRepository(KeystoreSecretStore(appContext))
     val logs = LogRepository(appContext)
     val drafts = DraftRepository(appContext)
-    val backup = BackupRepository(settings, logs)
+    val backup = BackupRepository(settings, logs, drafts)
     private val llm: LlmClient = OpenAiCompatibleClient(http)
     private val linkedInApi = LinkedInApiClient(http)
     val auth = LinkedInAuthManager(linkedInApi, settings, tokens)
@@ -54,7 +54,11 @@ class AppContainer(context: Context) {
             headline = value.headline,
             position = value.position,
             voiceMarkdown = value.voiceMarkdown,
-            contentLanguage = if (value.language == "fa") "Persian (Farsi)" else "English",
+            contentLanguage = when (value.language) {
+                "fa" -> "Persian (Farsi)"
+                "es" -> "Spanish"
+                else -> "English"
+            },
             recentLog = logs.recentForPrompt(),
         )
     }

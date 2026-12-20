@@ -1,5 +1,7 @@
 package app.linkedinagent.data
 
+import app.linkedinagent.workflow.WorkflowId
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +21,7 @@ import kotlinx.serialization.json.put
 class BackupRepository(
     private val settings: SettingsRepository,
     private val logs: LogRepository,
+    private val drafts: DraftRepository,
 ) {
 
     fun exportJson(now: Long = System.currentTimeMillis()): String {
@@ -47,6 +50,7 @@ class BackupRepository(
                     })
                 }
             })
+            put("drafts", drafts.exportJson())
         }
         return Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), root)
     }
@@ -86,6 +90,7 @@ class BackupRepository(
             linkedInRedirectUri = root.string("linkedin_redirect_uri"),
         )
         logs.replaceAll(logEntries)
+        (root["drafts"] as? JsonArray)?.let { drafts.importJson(it) }
     }
 
     private fun JsonObject.string(key: String): String =
@@ -98,6 +103,6 @@ class BackupRepository(
         (this[key] as? JsonPrimitive)?.contentOrNull?.toLongOrNull()
 
     private companion object {
-        const val FORMAT_VERSION = 1
+        const val FORMAT_VERSION = 2
     }
 }

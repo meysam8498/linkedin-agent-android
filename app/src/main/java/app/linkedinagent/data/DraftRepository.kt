@@ -52,6 +52,31 @@ class DraftRepository(context: Context) {
         prefs.edit().remove(key(workflow)).apply()
     }
 
+    fun clearAll() {
+        WorkflowId.entries.forEach { clear(it) }
+    }
+
+    fun exportJson(): JsonArray = buildJsonArray {
+        for (workflow in WorkflowId.entries) {
+            load(workflow)?.let { draft ->
+                add(buildJsonObject {
+                    put("workflow", workflow.name)
+                    put("draft", draftToJson(draft))
+                })
+            }
+        }
+    }
+
+    fun importJson(array: JsonArray) {
+        for (element in array) {
+            val obj = element as? JsonObject ?: continue
+            val name = obj.string("workflow")
+            val workflow = runCatching { WorkflowId.valueOf(name) }.getOrNull() ?: continue
+            val draftObj = obj["draft"] as? JsonObject ?: continue
+            runCatching { parseDraft(draftObj) }.getOrNull()?.let { save(workflow, it) }
+        }
+    }
+
     private fun key(workflow: WorkflowId): String = "draft_${workflow.name}"
 
     private fun draftToJson(draft: WorkflowDraft): JsonObject = buildJsonObject {

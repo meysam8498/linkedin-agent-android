@@ -59,6 +59,7 @@
     <string name="onboarding_language">Language</string>
     <string name="onboarding_language_en">English</string>
     <string name="onboarding_language_fa">فارسی</string>
+    <string name="onboarding_language_es">Español</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
