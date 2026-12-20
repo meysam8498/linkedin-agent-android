@@ -7,14 +7,22 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.linkedinagent.LinkedInAgentApp
 import app.linkedinagent.R
+import app.linkedinagent.core.CrashReporter
+import app.linkedinagent.core.CrashUploader
+import app.linkedinagent.core.PlanWidgetProvider
+import app.linkedinagent.core.ReminderScheduler
 import app.linkedinagent.core.UpdateChecker
 import app.linkedinagent.data.AppSettings
+import app.linkedinagent.data.BackupPreview
 import app.linkedinagent.data.PostLogEntry
+import app.linkedinagent.data.SavedDraft
 import app.linkedinagent.linkedin.AuthFailure
 import app.linkedinagent.linkedin.AuthResult
 import app.linkedinagent.linkedin.LinkedInException
 import app.linkedinagent.linkedin.LinkedInSession
+import app.linkedinagent.net.LlmConfig
 import app.linkedinagent.net.LlmException
+import app.linkedinagent.net.LlmPresets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +50,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val linkedInNotice: String? = null,
         val linkedInChecking: Boolean = false,
         val updateAvailable: String? = null,
+        val pendingBackup: BackupPreview? = null,
     )
 
     private val _state = MutableStateFlow(UiState(settingsRepo.settings.value))
@@ -51,6 +60,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val logEntries: StateFlow<List<PostLogEntry>> get() = container.logs.entries
 
     private var lastHandledUri: String? = null
+    private var pendingBackupRaw: String? = null
+    private var pendingBackupPassword: String = ""
 
     init {
         viewModelScope.launch {
@@ -86,8 +97,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         settingsRepo.setThemeMode(mode)
     }
 
+    fun setWeeklyReminder(enabled: Boolean) {
+        settingsRepo.setWeeklyReminder(enabled)
+        runCatching { ReminderScheduler.update(app(), enabled) }
+        _state.update { it.copy(message = getString(R.string.common_saved), error = null) }
+    }
+
+    fun saveCrashReporting(enabled: Boolean, dsn: String) {
+        settingsRepo.setCrashReporting(enabled, dsn)
+        if (enabled) runCatching { CrashUploader.uploadAsync(app(), CrashReporter.read(app())) }
+        _state.update { it.copy(message = getString(R.string.common_saved), error = null) }
+    }
+
     fun resetTokens() {
         settingsRepo.resetTokens()
+    }
+
+    // ------------------------------------------------------------ drafts
+
+    fun savedDrafts(): List<SavedDraft> = container.drafts.list()
+
+    fun deleteDraft(workflow: app.linkedinagent.workflow.WorkflowId) {
+        container.drafts.clear(workflow)
+        runCatching { PlanWidgetProvider.updateAll(app()) }
+    }
+
+    fun clearAllDrafts() {
+        container.drafts.clearAll()
+        runCatching { PlanWidgetProvider.updateAll(app()) }
+    }
+
+    fun setDraftPinned(workflow: app.linkedinagent.workflow.WorkflowId, pinned: Boolean) {
+        container.drafts.setPinned(workflow, pinned)
+    }
+
+    fun renameDraft(workflow: app.linkedinagent.workflow.WorkflowId, label: String) {
+        container.drafts.rename(workflow, label)
     }
 
     fun saveVoice(markdown: String) {
@@ -117,6 +162,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearLlmKey() {
         settingsRepo.clearLlmKey()
         _state.update { it.copy(message = getString(R.string.common_saved), error = null, testResult = null) }
+    }
+
+    /** Tests every free preset that can run now. Keyed presets without a saved key are skipped. */
+    fun testAllPresets() {
+        if (_state.value.testing) return
+        _state.update { it.copy(testing = true, testResult = null, error = null) }
+        viewModelScope.launch {
+            val saved = settingsRepo.llmConfig()
+            val lines = mutableListOf<String>()
+            for (preset in LlmPresets.FREE) {
+                val requiresKey = !preset.keyless
+                val key = if (preset.baseUrl == LlmConfig.normalizeBaseUrl(saved.baseUrl)) saved.apiKey else ""
+                if (requiresKey && key.isBlank()) {
+                    lines += "${preset.name}: " + getString(R.string.settings_preset_needs_key)
+                    continue
+                }
+                val config = LlmConfig(
+                    baseUrl = preset.baseUrl,
+                    model = preset.model,
+                    apiKey = if (requiresKey) key else "",
+                    requiresKey = requiresKey,
+                    saveTokens = saved.saveTokens,
+                )
+                val result = runCatching { container.engine.testConnection(config) }
+                val status = result.fold(
+                    onSuccess = { getString(R.string.settings_preset_works) },
+                    onFailure = { getString(R.string.settings_test_failed, ErrorMessages.llm(uiContext(), it)) },
+                )
+                lines += "${preset.name}: $status"
+            }
+            _state.update {
+                it.copy(testing = false, testResult = lines.joinToString("\n"))
+            }
+        }
     }
 
     fun testLlm() {
@@ -315,13 +394,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // ------------------------------------------------------------ backup and restore
 
-    fun exportBackup(resolver: ContentResolver, uri: Uri) {
+    fun exportBackup(resolver: ContentResolver, uri: Uri, password: String = "") {
         val done = getString(R.string.backup_export_done)
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val out = resolver.openOutputStream(uri, "wt") ?: error("cannot open file")
-                    out.use { it.write(container.backup.exportJson().toByteArray(Charsets.UTF_8)) }
+                    out.use {
+                        it.write(
+                            container.backup.exportJson(password = password.ifBlank { null })
+                                .toByteArray(Charsets.UTF_8),
+                        )
+                    }
                 }
             }
             result.onSuccess {
@@ -334,8 +418,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun importBackup(resolver: ContentResolver, uri: Uri) {
-        val done = getString(R.string.backup_import_done)
+    /** Reads and checks a backup, then waits for the user to confirm the restore. */
+    fun importBackup(resolver: ContentResolver, uri: Uri, password: String = "") {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -343,8 +427,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         ?.bufferedReader(Charsets.UTF_8)
                         ?.use { it.readText() }
                         ?: error("cannot read file")
-                    container.backup.importJson(raw)
+                    val preview = container.backup.previewJson(raw, password.ifBlank { null })
+                    Triple(raw, preview, password)
                 }
+            }
+            result.onSuccess { (raw, preview, pass) ->
+                pendingBackupRaw = raw
+                pendingBackupPassword = pass
+                _state.update { it.copy(pendingBackup = preview, message = null, error = null) }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(message = null, error = getString(R.string.backup_failed, error.message.orEmpty()))
+                }
+            }
+        }
+    }
+
+    fun confirmImportBackup() {
+        val raw = pendingBackupRaw ?: return
+        val password = pendingBackupPassword
+        pendingBackupRaw = null
+        pendingBackupPassword = ""
+        _state.update { it.copy(pendingBackup = null, message = null, error = null) }
+        val done = getString(R.string.backup_import_done)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { container.backup.importJson(raw, password.ifBlank { null }) }
             }
             result.onSuccess {
                 _state.update { it.copy(message = done, error = null) }
@@ -354,6 +462,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    fun cancelImportBackup() {
+        pendingBackupRaw = null
+        pendingBackupPassword = ""
+        _state.update { it.copy(pendingBackup = null) }
     }
 
     private fun authFailureText(failed: AuthResult.Failed): String = when (failed.failure) {

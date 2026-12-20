@@ -24,6 +24,8 @@ object DraftCodec {
         put("hooks_visible", draft.hooksVisible)
         draft.chosenHook?.let { put("chosen_hook", blockToJson(it)) }
         put("feedback", draft.feedback)
+        put("label", draft.label)
+        put("pinned", draft.pinned)
         put("logged_indices", buildJsonArray {
             draft.loggedIndices.sorted().forEach { add(JsonPrimitive(it)) }
         })
@@ -45,6 +47,8 @@ object DraftCodec {
             hooksVisible = obj.bool("hooks_visible"),
             chosenHook = (obj["chosen_hook"] as? JsonObject)?.let(::parseBlock),
             feedback = obj.string("feedback"),
+            label = obj.string("label"),
+            pinned = obj.bool("pinned"),
             loggedIndices = logged,
             updatedAt = obj["updated_at"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L,
         )

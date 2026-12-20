@@ -57,6 +57,8 @@ class AppContainer(context: Context) {
             contentLanguage = when (value.language) {
                 "fa" -> "Persian (Farsi)"
                 "es" -> "Spanish"
+                "ar" -> "Arabic"
+                "fr" -> "French"
                 else -> "English"
             },
             recentLog = logs.recentForPrompt(),

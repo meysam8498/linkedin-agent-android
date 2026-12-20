@@ -26,6 +26,8 @@ class DraftCodecTest {
             chosenHook = ResultBlock(label = "H", title = "", body = "hook line", draft = false),
             loggedIndices = setOf(0, 2),
             feedback = "make it shorter",
+            label = "Launch post",
+            pinned = true,
             updatedAt = 123L,
         )
         val json = DraftCodec.toJson(draft)

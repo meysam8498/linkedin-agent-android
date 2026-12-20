@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,6 +97,7 @@ fun WorkflowScreen(
                 text = stringResource(workflow.nameRes),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() },
             )
             Text(
                 text = stringResource(workflow.descRes),
@@ -136,7 +139,9 @@ fun WorkflowScreen(
                         TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.common_open_settings)) }
                     }
                     TextButton(onClick = vm::dismissError) { Text(stringResource(R.string.common_clear)) }
-                    TextButton(onClick = vm::retry) { Text(stringResource(R.string.common_retry)) }
+                    if (state.canRetry) {
+                        TextButton(onClick = vm::retry) { Text(stringResource(R.string.common_retry)) }
+                    }
                 }
             }
 
@@ -144,6 +149,8 @@ fun WorkflowScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(modifier = Modifier.height(18.dp))
                     Text(stringResource(R.string.common_running))
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = vm::cancel) { Text(stringResource(R.string.common_stop)) }
                 }
                 if (state.streamText.isNotBlank()) {
                     SectionCard(title = stringResource(R.string.workflow_streaming_title)) {

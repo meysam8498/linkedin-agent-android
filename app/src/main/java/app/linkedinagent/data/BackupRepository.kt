@@ -18,13 +18,23 @@ import kotlinx.serialization.json.put
  * token saver setting, non-secret LinkedIn app fields and the post log.
  * API keys, the LinkedIn client secret and LinkedIn tokens are never exported.
  */
+/** Summary shown before a restore replaces current data. */
+data class BackupPreview(
+    val format: Int,
+    val name: String,
+    val headline: String,
+    val logCount: Int,
+    val draftCount: Int,
+    val encrypted: Boolean,
+)
+
 class BackupRepository(
     private val settings: SettingsRepository,
     private val logs: LogRepository,
     private val drafts: DraftRepository,
 ) {
 
-    fun exportJson(now: Long = System.currentTimeMillis()): String {
+    fun exportJson(now: Long = System.currentTimeMillis(), password: String? = null): String {
         val value = settings.settings.value
         val root = buildJsonObject {
             put("app", "linkedin-agent-android")
@@ -52,20 +62,28 @@ class BackupRepository(
             })
             put("drafts", drafts.exportJson())
         }
-        return Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), root)
+        val raw = Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), root)
+        return if (!password.isNullOrBlank()) BackupCrypto.encrypt(raw, password) else raw
+    }
+
+    /** Reads the backup header and counts without changing any app data. */
+    fun previewJson(raw: String, password: String? = null): BackupPreview {
+        val root = parseBackup(raw, password)
+        val logCount = (root["log"] as? JsonArray)?.size ?: 0
+        val draftCount = (root["drafts"] as? JsonArray)?.size ?: 0
+        return BackupPreview(
+            format = root.int("format") ?: 0,
+            name = root.string("name"),
+            headline = root.string("headline"),
+            logCount = logCount,
+            draftCount = draftCount,
+            encrypted = BackupCrypto.isEncrypted(raw),
+        )
     }
 
     /** Throws [IllegalArgumentException] with a short reason when the file is not a backup. */
-    fun importJson(raw: String) {
-        val root = runCatching { Json.parseToJsonElement(raw).jsonObject }
-            .getOrElse { throw IllegalArgumentException("not valid JSON") }
-        if (root.string("app") != "linkedin-agent-android") {
-            throw IllegalArgumentException("not a LinkedIn Agent backup")
-        }
-        val format = root.int("format") ?: 0
-        if (format < 1 || format > FORMAT_VERSION) {
-            throw IllegalArgumentException("unsupported backup version $format")
-        }
+    fun importJson(raw: String, password: String? = null) {
+        val root = parseBackup(raw, password)
         val logEntries = (root["log"] as? JsonArray)?.mapNotNull { element ->
             val obj = element as? JsonObject ?: return@mapNotNull null
             val firstLine = obj.string("first_line")
@@ -91,6 +109,24 @@ class BackupRepository(
         )
         logs.replaceAll(logEntries)
         (root["drafts"] as? JsonArray)?.let { drafts.importJson(it) }
+    }
+
+    private fun parseBackup(raw: String, password: String?): JsonObject {
+        val plain = if (BackupCrypto.isEncrypted(raw)) {
+            BackupCrypto.decrypt(raw, password.orEmpty())
+        } else {
+            raw
+        }
+        val root = runCatching { Json.parseToJsonElement(plain).jsonObject }
+            .getOrElse { throw IllegalArgumentException("not valid JSON") }
+        if (root.string("app") != "linkedin-agent-android") {
+            throw IllegalArgumentException("not a LinkedIn Agent backup")
+        }
+        val format = root.int("format") ?: 0
+        if (format < 1 || format > FORMAT_VERSION) {
+            throw IllegalArgumentException("unsupported backup version $format")
+        }
+        return root
     }
 
     private fun JsonObject.string(key: String): String =

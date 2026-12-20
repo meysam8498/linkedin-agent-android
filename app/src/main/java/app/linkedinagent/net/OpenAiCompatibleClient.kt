@@ -1,7 +1,9 @@
 package app.linkedinagent.net
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -36,7 +38,10 @@ class OpenAiCompatibleClient(
         var lastError: LlmException? = null
         for (attempt in 0..RetryPolicy.MAX_RETRIES) {
             val result = runCatching { request(payload, config) }
-                .getOrElse { error -> throw mapError(error) }
+                .getOrElse { error ->
+                    if (error is CancellationException) throw error
+                    throw mapError(error)
+                }
             when (result) {
                 is Attempt.Success -> return result.content
                 is Attempt.Failure -> {
@@ -71,7 +76,10 @@ class OpenAiCompatibleClient(
                     emitted = true
                     onDelta(delta)
                 }
-            }.getOrElse { error -> throw mapError(error) }
+            }.getOrElse { error ->
+                if (error is CancellationException) throw error
+                throw mapError(error)
+            }
             when (result) {
                 is Attempt.Success -> return result.content
                 is Attempt.Failure -> {
@@ -123,11 +131,23 @@ class OpenAiCompatibleClient(
             .post(payload.toRequestBody(JSON_MEDIA))
             .build()
 
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@withContext failureFor(response, response.body.string())
-            val content = extractContent(response.body.string())
-                ?: return@withContext Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
-            Attempt.Success(content)
+        val call = http.newCall(request)
+        val handle = coroutineContext[Job]?.invokeOnCompletion { cause -> if (cause != null) call.cancel() }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    failureFor(response, response.body.string())
+                } else {
+                    val content = extractContent(response.body.string())
+                    if (content == null) {
+                        Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
+                    } else {
+                        Attempt.Success(content)
+                    }
+                }
+            }
+        } finally {
+            handle?.dispose()
         }
     }
 
@@ -140,35 +160,49 @@ class OpenAiCompatibleClient(
             .post(payload.toRequestBody(JSON_MEDIA))
             .build()
 
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@withContext failureFor(response, response.body.string())
-            val contentType = response.header("Content-Type").orEmpty()
-            if (!contentType.contains("text/event-stream", ignoreCase = true)) {
-                // Some compatible servers answer normal JSON even when stream is requested.
-                val content = extractContent(response.body.string())
-                    ?: return@withContext Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
-                onDelta(content)
-                return@withContext Attempt.Success(content)
-            }
-            val body = response.body
-            val source = body.source()
-            val content = StringBuilder()
-            while (true) {
-                val line = source.readUtf8Line() ?: break
-                val trimmed = line.trim()
-                if (!trimmed.startsWith("data:")) continue
-                val data = trimmed.removePrefix("data:").trim()
-                if (data == "[DONE]") break
-                val delta = extractDelta(data)
-                if (!delta.isNullOrEmpty()) {
-                    content.append(delta)
-                    onDelta(delta)
+        val call = http.newCall(request)
+        val handle = coroutineContext[Job]?.invokeOnCompletion { cause -> if (cause != null) call.cancel() }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    failureFor(response, response.body.string())
+                } else {
+                    val contentType = response.header("Content-Type").orEmpty()
+                    if (!contentType.contains("text/event-stream", ignoreCase = true)) {
+                        // Some compatible servers answer normal JSON even when stream is requested.
+                        val content = extractContent(response.body.string())
+                        if (content == null) {
+                            Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
+                        } else {
+                            onDelta(content)
+                            Attempt.Success(content)
+                        }
+                    } else {
+                        val body = response.body
+                        val source = body.source()
+                        val content = StringBuilder()
+                        while (true) {
+                            val line = source.readUtf8Line() ?: break
+                            val trimmed = line.trim()
+                            if (!trimmed.startsWith("data:")) continue
+                            val data = trimmed.removePrefix("data:").trim()
+                            if (data == "[DONE]") break
+                            val delta = extractDelta(data)
+                            if (!delta.isNullOrEmpty()) {
+                                content.append(delta)
+                                onDelta(delta)
+                            }
+                        }
+                        if (content.isEmpty()) {
+                            Attempt.Failure(LlmException.BadResponse("empty stream"), retryable = false)
+                        } else {
+                            Attempt.Success(content.toString())
+                        }
+                    }
                 }
             }
-            if (content.isEmpty()) {
-                return@withContext Attempt.Failure(LlmException.BadResponse("empty stream"), retryable = false)
-            }
-            Attempt.Success(content.toString())
+        } finally {
+            handle?.dispose()
         }
     }
 

@@ -5,8 +5,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.linkedinagent.LinkedInAgentApp
 import app.linkedinagent.R
+import app.linkedinagent.core.PlanWidgetProvider
 import app.linkedinagent.data.WorkflowDraft
 import app.linkedinagent.net.LlmException
+import app.linkedinagent.net.LlmPresets
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import app.linkedinagent.workflow.ResultBlock
 import app.linkedinagent.workflow.WorkflowId
 import app.linkedinagent.workflow.WorkflowOutput
@@ -38,10 +42,12 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         val streamText: String = "",
         val pendingLarge: PendingLarge? = null,
         val feedback: String = "",
+        val canRetry: Boolean = false,
     )
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
+    private var runJob: Job? = null
 
     /**
      * Called when a workflow screen opens. Keeps state when the same workflow is shown again,
@@ -112,13 +118,13 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         }
         if (missing.isNotEmpty()) {
             val labels = missing.joinToString(", ") { uiContext().getString(it.labelRes) }
-            _state.update { it.copy(error = uiContext().getString(R.string.workflow_input_missing, labels)) }
+            _state.update { it.copy(error = uiContext().getString(R.string.workflow_input_missing, labels), canRetry = false) }
             return
         }
         val config = container.settings.llmConfig()
         if (!workflow.local && !config.isUsable) {
             val message = if (config.hasValidBaseUrl) R.string.workflow_needs_key else R.string.error_bad_url
-            _state.update { it.copy(error = uiContext().getString(message)) }
+            _state.update { it.copy(error = uiContext().getString(message), canRetry = false) }
             return
         }
         if (!workflow.local) {
@@ -150,6 +156,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 chosenHook = null,
                 streamText = "",
                 pendingLarge = null,
+                canRetry = false,
             )
         }
         val estimatedTokens = if (workflow.local) 0 else container.engine.estimateRunTokens(
@@ -163,9 +170,9 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         } else {
             emptyMap()
         }
-        viewModelScope.launch {
-            runCatching {
-                container.engine.run(
+        runJob = viewModelScope.launch {
+            try {
+                val output = container.engine.run(
                     workflow = workflow,
                     inputs = current.inputs,
                     context = container.userContext(),
@@ -173,8 +180,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     extra = feedbackExtra,
                     onDelta = ::appendStream,
                 )
-            }.onSuccess { output ->
-                container.settings.addTokens(estimatedTokens)
+                container.settings.addTokens(estimatedTokens, workflow.name, LlmPresets.providerName(config.baseUrl))
                 _state.update {
                     it.copy(
                         busy = false,
@@ -182,12 +188,34 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                         hooksOutput = if (workflow.postPipeline) output else null,
                         hooksVisible = workflow.postPipeline,
                         streamText = "",
+                        canRetry = false,
                     )
                 }
                 persist()
-            }.onFailure { error ->
-                _state.update { it.copy(busy = false, error = errorText(error), streamText = "") }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        error = errorText(error),
+                        streamText = "",
+                        canRetry = isRetryable(error),
+                    )
+                }
+            } finally {
+                runJob = null
             }
+        }
+    }
+
+    /** Stops a live request. The partial streamed text is dropped and the inputs stay saved. */
+    fun cancel() {
+        if (!_state.value.busy) return
+        runJob?.cancel()
+        runJob = null
+        _state.update {
+            it.copy(busy = false, streamText = "", error = null, pendingLarge = null, canRetry = true)
         }
     }
 
@@ -197,7 +225,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         if (workflow != WorkflowId.POST) return
         val config = container.settings.llmConfig()
         if (!config.isUsable) {
-            _state.update { it.copy(error = uiContext().getString(R.string.workflow_needs_key)) }
+            _state.update { it.copy(error = uiContext().getString(R.string.workflow_needs_key), canRetry = false) }
             return
         }
         val tokens = container.engine.estimatePostTokens(
@@ -218,7 +246,14 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         val current = _state.value
         val config = container.settings.llmConfig()
         _state.update {
-            it.copy(busy = true, error = null, loggedIndices = emptySet(), streamText = "", pendingLarge = null)
+            it.copy(
+                busy = true,
+                error = null,
+                loggedIndices = emptySet(),
+                streamText = "",
+                pendingLarge = null,
+                canRetry = false,
+            )
         }
         val estimatedTokens = container.engine.estimatePostTokens(
             idea = current.inputs["idea"].orEmpty(),
@@ -227,9 +262,9 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
             context = container.userContext(),
             saveTokens = config.saveTokens,
         )
-        viewModelScope.launch {
-            runCatching {
-                container.engine.writePost(
+        runJob = viewModelScope.launch {
+            try {
+                val output = container.engine.writePost(
                     idea = current.inputs["idea"].orEmpty(),
                     hookLabel = block.label,
                     hookLine = block.body,
@@ -237,8 +272,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     config = config,
                     onDelta = ::appendStream,
                 )
-            }.onSuccess { output ->
-                container.settings.addTokens(estimatedTokens)
+                container.settings.addTokens(estimatedTokens, current.workflow?.name, LlmPresets.providerName(config.baseUrl))
                 _state.update {
                     it.copy(
                         busy = false,
@@ -246,11 +280,23 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                         hooksVisible = false,
                         chosenHook = block,
                         streamText = "",
+                        canRetry = false,
                     )
                 }
                 persist()
-            }.onFailure { error ->
-                _state.update { it.copy(busy = false, error = errorText(error), streamText = "") }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _state.update {
+                    it.copy(
+                        busy = false,
+                        error = errorText(error),
+                        streamText = "",
+                        canRetry = isRetryable(error),
+                    )
+                }
+            } finally {
+                runJob = null
             }
         }
     }
@@ -317,6 +363,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
 
     private fun persist(state: UiState = _state.value) {
         val workflow = state.workflow ?: return
+        val existing = container.drafts.load(workflow)
         container.drafts.save(
             workflow,
             WorkflowDraft(
@@ -327,14 +374,24 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 chosenHook = state.chosenHook,
                 loggedIndices = state.loggedIndices,
                 feedback = state.feedback,
+                label = existing?.label.orEmpty(),
+                pinned = existing?.pinned ?: false,
             ),
         )
+        if (workflow == WorkflowId.PLAN) {
+            runCatching { PlanWidgetProvider.updateAll(app()) }
+        }
     }
 
     private fun errorText(error: Throwable): String = when (error) {
         is LlmException -> ErrorMessages.llm(uiContext(), error)
         is java.io.IOException -> uiContext().getString(R.string.error_network)
         else -> uiContext().getString(R.string.error_unknown, error.message.orEmpty())
+    }
+
+    private fun isRetryable(error: Throwable): Boolean = when (error) {
+        is LlmException.NoKey, is LlmException.Unauthorized, is LlmException.BadUrl -> false
+        else -> true
     }
 
     private fun uiContext(): android.content.Context =

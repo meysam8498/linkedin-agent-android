@@ -10,6 +10,13 @@ import app.linkedinagent.net.LlmPresets
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Everything the app remembers, except secrets. Secrets live in [SecretStore] and only a
@@ -36,6 +43,11 @@ data class AppSettings(
     val linkedInTokenExpiresAt: Long = 0L,
     val hasRefreshToken: Boolean = false,
     val totalTokensEstimated: Long = 0L,
+    val tokensByWorkflow: Map<String, Long> = emptyMap(),
+    val tokensByProvider: Map<String, Long> = emptyMap(),
+    val weeklyReminder: Boolean = false,
+    val crashOptIn: Boolean = false,
+    val crashDsn: String = "",
 ) {
     val isLinkedInConnected: Boolean get() = linkedInSubject.isNotBlank()
     val hasVoice: Boolean get() = voiceMarkdown.isNotBlank()
@@ -105,15 +117,43 @@ class SettingsRepository internal constructor(
         refresh()
     }
 
-    fun addTokens(count: Int) {
+    fun addTokens(count: Int, workflow: String? = null, provider: String? = null) {
         if (count <= 0) return
         val current = prefs.getLong(KEY_TOTAL_TOKENS, 0L)
-        prefs.edit().putLong(KEY_TOTAL_TOKENS, current + count).apply()
+        val editor = prefs.edit().putLong(KEY_TOTAL_TOKENS, current + count)
+        if (!workflow.isNullOrBlank()) {
+            val map = parseCounts(prefs.getString(KEY_TOKENS_BY_WORKFLOW, null))
+            map[workflow] = (map[workflow] ?: 0L) + count
+            editor.putString(KEY_TOKENS_BY_WORKFLOW, encodeCounts(map))
+        }
+        if (!provider.isNullOrBlank()) {
+            val map = parseCounts(prefs.getString(KEY_TOKENS_BY_PROVIDER, null))
+            map[provider] = (map[provider] ?: 0L) + count
+            editor.putString(KEY_TOKENS_BY_PROVIDER, encodeCounts(map))
+        }
+        editor.apply()
         refresh()
     }
 
     fun resetTokens() {
-        prefs.edit().putLong(KEY_TOTAL_TOKENS, 0L).apply()
+        prefs.edit()
+            .putLong(KEY_TOTAL_TOKENS, 0L)
+            .remove(KEY_TOKENS_BY_WORKFLOW)
+            .remove(KEY_TOKENS_BY_PROVIDER)
+            .apply()
+        refresh()
+    }
+
+    fun setWeeklyReminder(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_WEEKLY_REMINDER, enabled).apply()
+        refresh()
+    }
+
+    fun setCrashReporting(enabled: Boolean, dsn: String) {
+        prefs.edit()
+            .putBoolean(KEY_CRASH_OPT_IN, enabled)
+            .putString(KEY_CRASH_DSN, dsn.trim())
+            .apply()
         refresh()
     }
 
@@ -176,7 +216,7 @@ class SettingsRepository internal constructor(
     ) {
         val current = _settings.value
         prefs.edit()
-            .putString(KEY_LANGUAGE, if (language in setOf("fa", "es")) language else "en")
+            .putString(KEY_LANGUAGE, if (language in setOf("fa", "es", "ar", "fr")) language else "en")
             .putString(KEY_NAME, name.trim())
             .putString(KEY_HEADLINE, headline.trim())
             .putString(KEY_POSITION, position.trim())
@@ -239,7 +279,26 @@ class SettingsRepository internal constructor(
         linkedInTokenExpiresAt = prefs.getLong(KEY_LINKEDIN_EXPIRES_AT, 0L),
         hasRefreshToken = prefs.getBoolean(KEY_LINKEDIN_HAS_REFRESH, false),
         totalTokensEstimated = prefs.getLong(KEY_TOTAL_TOKENS, 0L),
+        tokensByWorkflow = parseCounts(prefs.getString(KEY_TOKENS_BY_WORKFLOW, null)),
+        tokensByProvider = parseCounts(prefs.getString(KEY_TOKENS_BY_PROVIDER, null)),
+        weeklyReminder = prefs.getBoolean(KEY_WEEKLY_REMINDER, false),
+        crashOptIn = prefs.getBoolean(KEY_CRASH_OPT_IN, false),
+        crashDsn = prefs.getString(KEY_CRASH_DSN, "").orEmpty(),
     )
+
+    private fun parseCounts(raw: String?): MutableMap<String, Long> {
+        if (raw.isNullOrBlank()) return mutableMapOf()
+        return runCatching {
+            val obj = Json.parseToJsonElement(raw) as JsonObject
+            obj.mapNotNull { (key, value) ->
+                value.jsonPrimitive.longOrNull?.let { key to it }
+            }.toMap().toMutableMap()
+        }.getOrDefault(mutableMapOf())
+    }
+
+    private fun encodeCounts(map: Map<String, Long>): String = buildJsonObject {
+        for ((key, value) in map) put(key, value)
+    }.toString()
 
     private fun refresh() {
         _settings.value = load()
@@ -266,6 +325,11 @@ class SettingsRepository internal constructor(
         private const val KEY_LINKEDIN_HAS_REFRESH = "linkedin_has_refresh"
         private const val KEY_PENDING_OAUTH_STATE = "pending_oauth_state"
         private const val KEY_TOTAL_TOKENS = "total_tokens_estimated"
+        private const val KEY_TOKENS_BY_WORKFLOW = "tokens_by_workflow"
+        private const val KEY_TOKENS_BY_PROVIDER = "tokens_by_provider"
+        private const val KEY_WEEKLY_REMINDER = "weekly_reminder"
+        private const val KEY_CRASH_OPT_IN = "crash_opt_in"
+        private const val KEY_CRASH_DSN = "crash_dsn"
         private const val SECRET_LLM_KEY = "llm_api_key"
         private const val SECRET_LINKEDIN_SECRET = "linkedin_client_secret"
 
@@ -278,5 +342,17 @@ class SettingsRepository internal constructor(
         fun readThemeMode(context: Context): String = context
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_THEME_MODE, "system") ?: "system"
+
+        /** Reads the crash reporting option from the crash handler, without building repositories. */
+        fun readCrashReporting(context: Context): Pair<Boolean, String> {
+            val prefs = context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return prefs.getBoolean(KEY_CRASH_OPT_IN, false) to
+                prefs.getString(KEY_CRASH_DSN, "").orEmpty()
+        }
+
+        fun readWeeklyReminder(context: Context): Boolean = context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_WEEKLY_REMINDER, false)
     }
 }

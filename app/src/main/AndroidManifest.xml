@@ -3,6 +3,9 @@
 
     <!-- Network access for LinkedIn OAuth, the LinkedIn userinfo endpoint and the LLM API. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Weekly plan reminder notification and restore after reboot. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".LinkedInAgentApp"
@@ -41,6 +44,30 @@
                     android:scheme="linkedinagent" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".core.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".core.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".core.PlanWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/plan_widget_info" />
+        </receiver>
 
         <!-- Shares the locally built carousel PDF without exposing other files. -->
         <provider

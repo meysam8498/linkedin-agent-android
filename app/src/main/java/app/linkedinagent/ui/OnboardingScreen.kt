@@ -2,6 +2,8 @@ package app.linkedinagent.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.linkedinagent.R
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OnboardingScreen(
     ui: MainViewModel.UiState,
@@ -71,11 +74,11 @@ fun OnboardingScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.onboarding_language),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+            Text(
+                text = stringResource(R.string.onboarding_language),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { onLanguageChange("en") },
                     enabled = settings.language != "en",
@@ -84,6 +87,18 @@ fun OnboardingScreen(
                     onClick = { onLanguageChange("fa") },
                     enabled = settings.language != "fa",
                 ) { Text(stringResource(R.string.onboarding_language_fa)) }
+                OutlinedButton(
+                    onClick = { onLanguageChange("es") },
+                    enabled = settings.language != "es",
+                ) { Text(stringResource(R.string.onboarding_language_es)) }
+                OutlinedButton(
+                    onClick = { onLanguageChange("ar") },
+                    enabled = settings.language != "ar",
+                ) { Text(stringResource(R.string.onboarding_language_ar)) }
+                OutlinedButton(
+                    onClick = { onLanguageChange("fr") },
+                    enabled = settings.language != "fr",
+                ) { Text(stringResource(R.string.onboarding_language_fr)) }
             }
 
             ui.error?.let { Banner(it, error = true) }

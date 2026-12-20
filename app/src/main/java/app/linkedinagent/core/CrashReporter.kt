@@ -43,5 +43,6 @@ object CrashReporter {
         val current = if (file.exists()) file.readText() else ""
         val combined = (entry + current).take(MAX_BYTES)
         file.writeText(combined)
+        runCatching { CrashUploader.uploadBlocking(context, entry) }
     }
 }

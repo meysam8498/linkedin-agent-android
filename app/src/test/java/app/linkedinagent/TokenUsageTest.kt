@@ -50,6 +50,40 @@ class TokenUsageTest {
     }
 
     @Test
+    fun `addTokens stores workflow and provider breakdowns`() {
+        settings.addTokens(120, workflow = "POST", provider = "Groq")
+        settings.addTokens(30, workflow = "COMMENT", provider = "Groq")
+        settings.addTokens(50, workflow = "POST", provider = "LLM7")
+
+        val value = settings.settings.value
+        assertEquals(mapOf("POST" to 170L, "COMMENT" to 30L), value.tokensByWorkflow)
+        assertEquals(mapOf("Groq" to 150L, "LLM7" to 50L), value.tokensByProvider)
+    }
+
+    @Test
+    fun `resetTokens clears breakdowns`() {
+        settings.addTokens(100, workflow = "POST", provider = "Groq")
+
+        settings.resetTokens()
+
+        assertEquals(0L, settings.settings.value.totalTokensEstimated)
+        assertEquals(emptyMap<String, Long>(), settings.settings.value.tokensByWorkflow)
+        assertEquals(emptyMap<String, Long>(), settings.settings.value.tokensByProvider)
+    }
+
+    @Test
+    fun `reminder and crash settings reload from saved prefs`() {
+        settings.setWeeklyReminder(true)
+        settings.setCrashReporting(true, "https://key@example.com/1")
+
+        val reloaded = SettingsRepository(prefs, secrets).settings.value
+
+        assertEquals(true, reloaded.weeklyReminder)
+        assertEquals(true, reloaded.crashOptIn)
+        assertEquals("https://key@example.com/1", reloaded.crashDsn)
+    }
+
+    @Test
     fun `addTokens works again after resetTokens`() {
         settings.addTokens(80)
         settings.resetTokens()

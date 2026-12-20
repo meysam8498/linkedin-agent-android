@@ -1,0 +1,63 @@
+name: Release build check
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Android SDK components
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then SDKMANAGER="$(command -v sdkmanager)"; fi
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore the release key when secrets are set
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.RELEASE_KEYSTORE_PROPERTIES }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PROPERTIES" ]; then
+            mkdir -p files
+            echo "$KEYSTORE_BASE64" | base64 -d > files/release.keystore
+            printf '%s' "$KEYSTORE_PROPERTIES" > files/keystore.properties
+            echo "Release key restored."
+          else
+            echo "Release key secrets are not set; the build will use the debug key."
+          fi
+
+      - name: Run unit tests and build the release APK
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon --console=plain
+
+      - name: Check the README checksum
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            scripts/check-readme-checksum.sh app/build/outputs/apk/release/app-release.apk README.md
+          else
+            echo "Skipping README checksum check without the release key."
+          fi
+
+      - name: Upload the release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: linkedin-agent-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

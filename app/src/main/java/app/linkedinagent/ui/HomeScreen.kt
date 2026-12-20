@@ -40,6 +40,7 @@ fun HomeScreen(
     ui: MainViewModel.UiState,
     onOpenSettings: () -> Unit,
     onOpenLog: () -> Unit,
+    onOpenDrafts: () -> Unit,
     onOpenWorkflow: (WorkflowId) -> Unit,
     onConnectLinkedIn: () -> Unit,
     onCheckLinkedIn: () -> Unit,
@@ -68,6 +69,9 @@ fun HomeScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
+                TextButton(onClick = onOpenDrafts) {
+                    Text(stringResource(R.string.home_drafts))
+                }
                 TextButton(onClick = onOpenLog) {
                     Text(stringResource(R.string.home_log))
                 }
@@ -172,7 +176,9 @@ fun HomeScreen(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenWorkflow(workflow) },
+                        .clickable(
+                            onClickLabel = stringResource(workflow.nameRes),
+                        ) { onOpenWorkflow(workflow) },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 ) {

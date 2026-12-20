@@ -23,8 +23,13 @@ data class WorkflowDraft(
     val chosenHook: ResultBlock? = null,
     val loggedIndices: Set<Int> = emptySet(),
     val feedback: String = "",
+    val label: String = "",
+    val pinned: Boolean = false,
     val updatedAt: Long = 0L,
 )
+
+/** One saved draft with its workflow, for the drafts list. */
+data class SavedDraft(val workflow: WorkflowId, val draft: WorkflowDraft)
 
 /**
  * Local drafts, one per workflow. Only the text the model returned is stored; the humanizer
@@ -53,6 +58,20 @@ class DraftRepository(context: Context) {
 
     fun clearAll() {
         WorkflowId.entries.forEach { clear(it) }
+    }
+
+    fun list(): List<SavedDraft> = WorkflowId.entries
+        .mapNotNull { workflow -> load(workflow)?.let { SavedDraft(workflow, it) } }
+        .sortedWith(compareByDescending<SavedDraft> { it.draft.pinned }.thenByDescending { it.draft.updatedAt })
+
+    fun setPinned(workflow: WorkflowId, pinned: Boolean) {
+        val draft = load(workflow) ?: return
+        save(workflow, draft.copy(pinned = pinned))
+    }
+
+    fun rename(workflow: WorkflowId, label: String) {
+        val draft = load(workflow) ?: return
+        save(workflow, draft.copy(label = label.trim()))
     }
 
     fun exportJson(): JsonArray = buildJsonArray {

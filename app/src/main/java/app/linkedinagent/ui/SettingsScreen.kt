@@ -1,5 +1,8 @@
 package app.linkedinagent.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -32,10 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import app.linkedinagent.R
 import app.linkedinagent.net.LlmPresets
+import app.linkedinagent.workflow.WorkflowId
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -67,16 +75,33 @@ fun SettingsScreen(
     var voicePost1 by rememberSaveable { mutableStateOf("") }
     var voicePost2 by rememberSaveable { mutableStateOf("") }
     var voicePost3 by rememberSaveable { mutableStateOf("") }
+    var backupPassword by remember { mutableStateOf("") }
+    var crashDsn by rememberSaveable { mutableStateOf(settings.crashDsn) }
 
     val backupExportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
-        if (uri != null) viewModel.exportBackup(context.contentResolver, uri)
+        if (uri != null) viewModel.exportBackup(context.contentResolver, uri, backupPassword)
     }
     val backupImportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri != null) viewModel.importBackup(context.contentResolver, uri)
+        if (uri != null) viewModel.importBackup(context.contentResolver, uri, backupPassword)
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) viewModel.setWeeklyReminder(true)
+    }
+    val toggleReminder: (Boolean) -> Unit = { enabled ->
+        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setWeeklyReminder(enabled)
+        }
     }
 
     LaunchedEffect(Unit) { viewModel.refreshLinkedInStatus() }
@@ -98,13 +123,14 @@ fun SettingsScreen(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() },
             )
 
             ui.message?.let { Banner(it) }
             ui.error?.let { Banner(it, error = true) }
 
             SectionCard(title = stringResource(R.string.settings_language)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
                             language = "en"
@@ -126,23 +152,55 @@ fun SettingsScreen(
                         },
                         enabled = language != "es",
                     ) { Text(stringResource(R.string.onboarding_language_es)) }
+                    OutlinedButton(
+                        onClick = {
+                            language = "ar"
+                            onLanguageChange("ar")
+                        },
+                        enabled = language != "ar",
+                    ) { Text(stringResource(R.string.onboarding_language_ar)) }
+                    OutlinedButton(
+                        onClick = {
+                            language = "fr"
+                            onLanguageChange("fr")
+                        },
+                        enabled = language != "fr",
+                    ) { Text(stringResource(R.string.onboarding_language_fr)) }
                 }
             }
 
             SectionCard(title = stringResource(R.string.settings_theme_section)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = { viewModel.setThemeMode("system") },
-                        enabled = settings.themeMode != "system",
-                    ) { Text(stringResource(R.string.settings_theme_system)) }
-                    OutlinedButton(
-                        onClick = { viewModel.setThemeMode("light") },
-                        enabled = settings.themeMode != "light",
-                    ) { Text(stringResource(R.string.settings_theme_light)) }
-                    OutlinedButton(
-                        onClick = { viewModel.setThemeMode("dark") },
-                        enabled = settings.themeMode != "dark",
-                    ) { Text(stringResource(R.string.settings_theme_dark)) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.setThemeMode("system") },
+                            enabled = settings.themeMode != "system",
+                        ) { Text(stringResource(R.string.settings_theme_system)) }
+                        OutlinedButton(
+                            onClick = { viewModel.setThemeMode("light") },
+                            enabled = settings.themeMode != "light",
+                        ) { Text(stringResource(R.string.settings_theme_light)) }
+                        OutlinedButton(
+                            onClick = { viewModel.setThemeMode("dark") },
+                            enabled = settings.themeMode != "dark",
+                        ) { Text(stringResource(R.string.settings_theme_dark)) }
+                    }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_reminder_title)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_reminder_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = settings.weeklyReminder,
+                        onCheckedChange = toggleReminder,
+                    )
                 }
             }
 
@@ -408,6 +466,9 @@ fun SettingsScreen(
                             ) { Text(stringResource(R.string.settings_llm_clear_key)) }
                         }
                     }
+                    OutlinedButton(onClick = viewModel::testAllPresets, enabled = !ui.testing) {
+                        Text(stringResource(if (ui.testing) R.string.settings_testing_llm else R.string.settings_presets_test_all))
+                    }
                     ui.testResult?.let { Banner(it) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -437,6 +498,15 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    LabeledField(
+                        label = stringResource(R.string.settings_backup_password),
+                        value = backupPassword,
+                        onValueChange = { backupPassword = it },
+                        hint = stringResource(R.string.settings_backup_password_hint),
+                        singleLine = true,
+                        lines = 1,
+                        secret = true,
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { backupExportLauncher.launch("linkedin-agent-backup.json") }) {
                             Text(stringResource(R.string.settings_backup_export))
@@ -450,6 +520,35 @@ fun SettingsScreen(
 
             SectionCard(title = stringResource(R.string.settings_crash_log_section)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_crash_reporting_title),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_crash_reporting_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = settings.crashOptIn,
+                            onCheckedChange = { viewModel.saveCrashReporting(it, crashDsn) },
+                        )
+                    }
+                    LabeledField(
+                        label = stringResource(R.string.settings_crash_dsn),
+                        value = crashDsn,
+                        onValueChange = { crashDsn = it },
+                        hint = stringResource(R.string.settings_crash_dsn_hint),
+                        singleLine = true,
+                        lines = 1,
+                    )
+                    OutlinedButton(onClick = { viewModel.saveCrashReporting(settings.crashOptIn, crashDsn) }) {
+                        Text(stringResource(R.string.common_save))
+                    }
                     val crashText = app.linkedinagent.core.CrashReporter.read(context)
                     Text(
                         text = if (crashText.isBlank()) stringResource(R.string.settings_crash_log_empty) else crashText.take(500),
@@ -479,9 +578,38 @@ fun SettingsScreen(
             SectionCard(title = stringResource(R.string.settings_token_usage_section)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = stringResource(R.string.settings_token_usage_estimated, ui.settings.totalTokensEstimated.toInt()),
+                        text = stringResource(R.string.settings_token_usage_estimated, ui.settings.totalTokensEstimated),
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    if (settings.tokensByWorkflow.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.settings_token_usage_by_workflow),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        settings.tokensByWorkflow.entries.sortedByDescending { it.value }.forEach { (key, count) ->
+                            val name = WorkflowId.entries.firstOrNull { it.name == key }?.let { stringResource(it.nameRes) } ?: key
+                            Text(
+                                text = stringResource(R.string.settings_token_usage_line, name, count),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    if (settings.tokensByProvider.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.settings_token_usage_by_provider),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        settings.tokensByProvider.entries.sortedByDescending { it.value }.forEach { (key, count) ->
+                            Text(
+                                text = stringResource(R.string.settings_token_usage_line, key, count),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     OutlinedButton(onClick = { viewModel.resetTokens() }) { Text(stringResource(R.string.settings_token_usage_reset)) }
                 }
             }
@@ -495,6 +623,34 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    ui.pendingBackup?.let { preview ->
+        AlertDialog(
+            onDismissRequest = viewModel::cancelImportBackup,
+            title = { Text(stringResource(R.string.backup_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.backup_confirm_body,
+                        preview.name.ifBlank { "-" },
+                        preview.headline.ifBlank { "-" },
+                        preview.logCount,
+                        preview.draftCount,
+                    ),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmImportBackup) {
+                    Text(stringResource(R.string.backup_confirm_restore))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::cancelImportBackup) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 }
 

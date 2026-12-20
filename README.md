@@ -11,7 +11,7 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 ## Download and install
 
-[**Download the APK (v1.4.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.4.0/linkedin-agent-release.apk)
+[**Download the APK (v1.5.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.5.0/linkedin-agent-release.apk)
 
 1. Open the download link on your Android phone.
 2. Open the file. If Android asks, allow install from this source.
@@ -19,11 +19,25 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 The file is a signed release build of about 5.7 MB. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
-SHA-256 (v1.4.0): `3bf0280383270da46d33769d4163d0b3f43be9514097d5aeb20b159119d62712`
+SHA-256 (v1.5.0): `81d9107e6cbc1f2ce1540efcb2db13dd3f8cf3218dc6927dc0f63db1c705407a`
 
 > Release signing: the release APK is signed with a key kept outside git. Any later build
 > signed with the same key can update it in place. A fork without the key falls back to the
 > Android debug key, so it cannot update this release over an older install.
+
+## What is new in 1.5.0
+
+- Stop button for a live model request. Partial text is dropped and saved inputs stay.
+- Token dashboard with totals by workflow and by provider. Large totals show correctly.
+- Drafts screen: search, pin, rename, delete and clear all drafts.
+- Safer restore: a preview dialog before data changes, plus optional password encryption for backups.
+- Weekly plan reminder each Monday at 09:00, and a home-screen weekly plan widget.
+- Opt-in hosted crash reports through a Sentry-compatible DSN.
+- Test all free providers button in Settings.
+- Accessibility labels and heading semantics on main screens.
+- Arabic and French UI added. Some less common strings use English fallback.
+- Compose UI smoke tests and a release workflow that checks the README checksum.
+- Play Store readiness notes and a privacy policy in `docs/`.
 
 ## What is new in 1.4.0
 
@@ -169,7 +183,8 @@ app/src/main/java/app/linkedinagent/
   ui/LogScreen.kt, ShareScreen.kt  post log and shared-text picker
   ui/Components.kt, HumanizerText.kt, ErrorMessages.kt, LocaleHelper.kt, CarouselPdf.kt
   ui/theme/Theme.kt
-app/src/test/java/app/linkedinagent/  unit tests (67)
+app/src/test/java/app/linkedinagent/  unit tests (76)
+app/src/androidTest/java/app/linkedinagent/  Compose UI smoke tests
 oauth-redirect/index.html        static redirect page for LinkedIn
 docs/real-device-test.md         steps to test on a real phone with real accounts
 .github/workflows/android.yml    CI: unit tests and debug build on each push
@@ -270,7 +285,7 @@ Requirements: JDK 17+ (JDK 21 used here), Android SDK platform 37.2 and build-to
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 
 ./gradlew :app:assembleDebug          # APK at app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest      # 67 unit tests
+./gradlew :app:testDebugUnitTest      # 76 unit tests
 ./gradlew :app:assembleRelease        # release APK (needs files/keystore.properties)
 ./gradlew installDebug                # with a device or emulator connected
 ```
@@ -354,7 +369,7 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 
 ## Tests
 
-`app/src/test/java/app/linkedinagent/` covers 67 tests:
+`app/src/test/java/app/linkedinagent/` covers 76 tests:
 
 - humanizer cleaning and scoring (hidden characters, dashes, quotes, swaps, filler, URLs, flags,
   fingerprint cap, verdicts, determinism);
@@ -372,11 +387,20 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
   order);
 - free-provider fallback after a rate limit, streamed text reaching the listener, large-prompt
   token estimates, and restoring a saved result with a rebuilt humanizer report;
-- draft serialization and restore (inputs, output, feedback, safe defaults);
-- token usage totals (add, ignore zero and negative counts, reset, reload the saved value).
+- draft serialization and restore (inputs, output, feedback, label, pinned, safe defaults);
+- token usage totals (add, ignore zero and negative counts, reset, reload, workflow and provider breakdowns);
+- reminder and crash reporting settings persistence;
+- backup encryption (round trip, wrong password, plain file detection);
+- crash report envelope building from a Sentry DSN (SaaS, self-hosted path, bad DSNs).
+
+Compose smoke tests live in `app/src/androidTest/` and need a device or emulator:
+`./gradlew connectedDebugAndroidTest`. They were compiled but not run here.
 
 For the steps that need a real phone, a real LinkedIn app and a real LLM key, see
-[docs/real-device-test.md](docs/real-device-test.md).
+[docs/real-device-test.md](docs/real-device-test.md). For store readiness, see
+[docs/play-store-listing.md](docs/play-store-listing.md) and
+[docs/privacy-policy.md](docs/privacy-policy.md). The checksum check is
+`scripts/check-readme-checksum.sh`.
 
 ## License and attribution
 

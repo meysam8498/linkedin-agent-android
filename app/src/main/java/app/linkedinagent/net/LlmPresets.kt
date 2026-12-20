@@ -78,6 +78,12 @@ object LlmPresets {
         return KEYLESS.firstOrNull { it.baseUrl == url }?.name
     }
 
+    /** Short provider name for a base URL, or the normalized URL when it is a custom one. */
+    fun providerName(baseUrl: String): String {
+        val url = LlmConfig.normalizeBaseUrl(baseUrl)
+        return FREE.firstOrNull { it.baseUrl == url }?.name ?: url
+    }
+
     /** The other keyless presets to try, in order, when the current one is rate limited. */
     fun keylessFallbacks(baseUrl: String): List<LlmPreset> {
         val url = LlmConfig.normalizeBaseUrl(baseUrl)

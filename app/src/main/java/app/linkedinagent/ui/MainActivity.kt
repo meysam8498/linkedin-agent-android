@@ -43,8 +43,8 @@ class MainActivity : ComponentActivity() {
             val vm: MainViewModel = viewModel()
             val ui by vm.state.collectAsStateWithLifecycle()
             val language = ui.settings.language
-            val isPersian = language == "fa"
-            val layoutDirection = if (isPersian) LayoutDirection.Rtl else LayoutDirection.Ltr
+            val isRtl = language == "fa" || language == "ar"
+            val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
             // The saved language is applied in attachBaseContext; recreate when the user changes it.
             LaunchedEffect(language) {
@@ -99,6 +99,7 @@ private const val ROUTE_HOME = "home"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_ONBOARDING = "onboarding"
 private const val ROUTE_LOG = "log"
+private const val ROUTE_DRAFTS = "drafts"
 private const val ROUTE_SHARE = "share"
 private const val ROUTE_WORKFLOW_PREFIX = "workflow:"
 
@@ -162,6 +163,7 @@ private fun AppRoot(
             ui = ui,
             onOpenSettings = openSettings,
             onOpenLog = { route = ROUTE_LOG },
+            onOpenDrafts = { route = ROUTE_DRAFTS },
             onOpenWorkflow = { workflow -> route = ROUTE_WORKFLOW_PREFIX + workflow.name },
             onConnectLinkedIn = connectLinkedIn,
             onCheckLinkedIn = viewModel::refreshLinkedInStatus,
@@ -178,6 +180,14 @@ private fun AppRoot(
         route == ROUTE_LOG -> LogScreen(
             viewModel = viewModel,
             onBack = { route = ROUTE_HOME },
+        )
+        route == ROUTE_DRAFTS -> DraftsScreen(
+            viewModel = viewModel,
+            onBack = { route = ROUTE_HOME },
+            onOpenWorkflow = { workflow ->
+                pendingSharedText = null
+                route = ROUTE_WORKFLOW_PREFIX + workflow.name
+            },
         )
         route == ROUTE_SHARE -> ShareScreen(
             text = shareBody,
