@@ -1,5 +1,7 @@
 package app.linkedinagent.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,6 +22,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -46,6 +50,7 @@ fun SettingsScreen(
     onConnectLinkedIn: () -> Unit,
 ) {
     val settings = ui.settings
+    val context = LocalContext.current
 
     var language by rememberSaveable { mutableStateOf(settings.language) }
     var clientId by rememberSaveable { mutableStateOf(settings.linkedInClientId) }
@@ -59,6 +64,23 @@ fun SettingsScreen(
     var baseUrl by rememberSaveable { mutableStateOf(settings.llmBaseUrl) }
     var model by rememberSaveable { mutableStateOf(settings.llmModel) }
     var apiKey by remember { mutableStateOf("") }
+    var voicePost1 by rememberSaveable { mutableStateOf("") }
+    var voicePost2 by rememberSaveable { mutableStateOf("") }
+    var voicePost3 by rememberSaveable { mutableStateOf("") }
+
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) viewModel.exportBackup(context.contentResolver, uri)
+    }
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) viewModel.importBackup(context.contentResolver, uri)
+    }
+
+    LaunchedEffect(Unit) { viewModel.refreshLinkedInStatus() }
+    LaunchedEffect(settings.voiceMarkdown) { voice = settings.voiceMarkdown }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -183,6 +205,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    ui.linkedInNotice?.let { Banner(it) }
                 }
             }
 
@@ -231,6 +254,43 @@ fun SettingsScreen(
                     TextButton(onClick = { viewModel.saveVoice(voice) }) {
                         Text(stringResource(R.string.common_save))
                     }
+                    Text(
+                        text = stringResource(R.string.settings_voice_build_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_voice_build_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.onboarding_post_1),
+                        value = voicePost1,
+                        onValueChange = { voicePost1 = it },
+                        lines = 3,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.onboarding_post_2),
+                        value = voicePost2,
+                        onValueChange = { voicePost2 = it },
+                        lines = 3,
+                    )
+                    LabeledField(
+                        label = stringResource(R.string.onboarding_post_3),
+                        value = voicePost3,
+                        onValueChange = { voicePost3 = it },
+                        lines = 3,
+                    )
+                    PrimaryButton(
+                        text = stringResource(
+                            if (ui.busy) R.string.onboarding_generating_voice else R.string.settings_voice_build_button,
+                        ),
+                        onClick = {
+                            viewModel.buildVoice(listOf(voicePost1, voicePost2, voicePost3))
+                        },
+                        loading = ui.busy,
+                    )
                 }
             }
 
@@ -342,6 +402,24 @@ fun SettingsScreen(
                             checked = settings.saveTokens,
                             onCheckedChange = viewModel::setTokenSaving,
                         )
+                    }
+                }
+            }
+
+            SectionCard(title = stringResource(R.string.settings_backup_section)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_backup_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { backupExportLauncher.launch("linkedin-agent-backup.json") }) {
+                            Text(stringResource(R.string.settings_backup_export))
+                        }
+                        OutlinedButton(onClick = { backupImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+                            Text(stringResource(R.string.settings_backup_import))
+                        }
                     }
                 }
             }

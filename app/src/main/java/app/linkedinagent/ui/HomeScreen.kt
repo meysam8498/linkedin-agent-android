@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,17 +30,23 @@ import androidx.compose.ui.unit.dp
 import app.linkedinagent.R
 import app.linkedinagent.net.LlmPresets
 import app.linkedinagent.workflow.WorkflowId
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(
     ui: MainViewModel.UiState,
     onOpenSettings: () -> Unit,
+    onOpenLog: () -> Unit,
     onOpenWorkflow: (WorkflowId) -> Unit,
     onConnectLinkedIn: () -> Unit,
+    onCheckLinkedIn: () -> Unit,
     onDismissMessage: () -> Unit,
     onDismissError: () -> Unit,
 ) {
     val settings = ui.settings
+    LaunchedEffect(Unit) { onCheckLinkedIn() }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
@@ -59,6 +66,9 @@ fun HomeScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
+                TextButton(onClick = onOpenLog) {
+                    Text(stringResource(R.string.home_log))
+                }
                 TextButton(onClick = onOpenSettings) {
                     Text(stringResource(R.string.home_settings))
                 }
@@ -113,6 +123,17 @@ fun HomeScreen(
                         },
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    if (settings.isLinkedInConnected && settings.linkedInTokenExpiresAt > 0) {
+                        Text(
+                            text = stringResource(
+                                R.string.home_linkedin_expires,
+                                formatHomeDate(settings.linkedInTokenExpiresAt),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    ui.linkedInNotice?.let { Banner(it) }
                     if (!settings.isLinkedInConnected) {
                         TextButton(onClick = onConnectLinkedIn, enabled = !ui.busy) {
                             Text(stringResource(R.string.home_connect_linkedin))
@@ -177,3 +198,8 @@ fun HomeScreen(
         }
     }
 }
+
+private fun formatHomeDate(epochMillis: Long): String = DateTimeFormatter
+    .ofPattern("yyyy-MM-dd HH:mm")
+    .withZone(ZoneId.systemDefault())
+    .format(Instant.ofEpochMilli(epochMillis))

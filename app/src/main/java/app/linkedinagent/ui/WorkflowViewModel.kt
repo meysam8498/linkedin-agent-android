@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.linkedinagent.LinkedInAgentApp
 import app.linkedinagent.R
+import app.linkedinagent.data.WorkflowDraft
 import app.linkedinagent.net.LlmException
 import app.linkedinagent.workflow.ResultBlock
 import app.linkedinagent.workflow.WorkflowId
@@ -19,6 +20,9 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
 
     private val container = (application as LinkedInAgentApp).container
 
+    /** Above this rough token count, the app asks the user before it sends a prompt. */
+    data class PendingLarge(val tokens: Int, val hook: ResultBlock? = null)
+
     data class UiState(
         val workflow: WorkflowId? = null,
         val inputs: Map<String, String> = emptyMap(),
@@ -31,20 +35,56 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         val loggedIndices: Set<Int> = emptySet(),
         val pdfBusy: Boolean = false,
         val pdfError: String? = null,
+        val streamText: String = "",
+        val pendingLarge: PendingLarge? = null,
     )
 
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
 
-    /** Called when a workflow screen opens. Keeps state when the same workflow is shown again. */
+    /**
+     * Called when a workflow screen opens. Keeps state when the same workflow is shown again,
+     * and restores the saved draft the first time the workflow opens.
+     */
     fun ensure(workflow: WorkflowId) {
-        if (_state.value.workflow != workflow) {
-            _state.value = UiState(workflow = workflow)
+        if (_state.value.workflow == workflow) return
+        val draft = container.drafts.load(workflow)
+        _state.value = if (draft == null) {
+            UiState(workflow = workflow)
+        } else {
+            UiState(
+                workflow = workflow,
+                inputs = draft.inputs,
+                output = draft.output?.let { container.engine.restoreDrafts(it) },
+                hooksOutput = draft.hooksOutput?.let { container.engine.restoreDrafts(it) },
+                hooksVisible = draft.hooksVisible,
+                chosenHook = draft.chosenHook,
+                loggedIndices = draft.loggedIndices,
+            )
         }
     }
 
     fun setInput(key: String, value: String) {
         _state.update { it.copy(inputs = it.inputs + (key to value), error = null) }
+        persist()
+    }
+
+    /** Fills the first text field with text shared from another app. */
+    fun applySharedText(text: String) {
+        val current = _state.value
+        val field = current.workflow?.fields?.firstOrNull() ?: return
+        _state.update {
+            it.copy(
+                inputs = it.inputs + (field.key to text),
+                output = null,
+                hooksOutput = null,
+                hooksVisible = false,
+                chosenHook = null,
+                loggedIndices = emptySet(),
+                error = null,
+            )
+        }
+        persist()
     }
 
     fun run() {
@@ -64,6 +104,25 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(error = uiContext().getString(message)) }
             return
         }
+        if (!workflow.local) {
+            val tokens = container.engine.estimateRunTokens(
+                workflow = workflow,
+                inputs = current.inputs,
+                context = container.userContext(),
+                saveTokens = config.saveTokens,
+            )
+            if (tokens > LARGE_PROMPT_TOKENS) {
+                _state.update { it.copy(pendingLarge = PendingLarge(tokens), error = null) }
+                return
+            }
+        }
+        performRun()
+    }
+
+    private fun performRun() {
+        val current = _state.value
+        val workflow = current.workflow ?: return
+        val config = container.settings.llmConfig()
         _state.update {
             it.copy(
                 busy = true,
@@ -72,6 +131,8 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 hooksOutput = null,
                 loggedIndices = emptySet(),
                 chosenHook = null,
+                streamText = "",
+                pendingLarge = null,
             )
         }
         viewModelScope.launch {
@@ -81,6 +142,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     inputs = current.inputs,
                     context = container.userContext(),
                     config = config,
+                    onDelta = ::appendStream,
                 )
             }.onSuccess { output ->
                 _state.update {
@@ -89,10 +151,12 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                         output = output,
                         hooksOutput = if (workflow.postPipeline) output else null,
                         hooksVisible = workflow.postPipeline,
+                        streamText = "",
                     )
                 }
+                persist()
             }.onFailure { error ->
-                _state.update { it.copy(busy = false, error = errorText(error)) }
+                _state.update { it.copy(busy = false, error = errorText(error), streamText = "") }
             }
         }
     }
@@ -106,7 +170,26 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(error = uiContext().getString(R.string.workflow_needs_key)) }
             return
         }
-        _state.update { it.copy(busy = true, error = null, loggedIndices = emptySet()) }
+        val tokens = container.engine.estimatePostTokens(
+            idea = current.inputs["idea"].orEmpty(),
+            hookLabel = block.label,
+            hookLine = block.body,
+            context = container.userContext(),
+            saveTokens = config.saveTokens,
+        )
+        if (tokens > LARGE_PROMPT_TOKENS) {
+            _state.update { it.copy(pendingLarge = PendingLarge(tokens, block), error = null) }
+            return
+        }
+        performChooseHook(block)
+    }
+
+    private fun performChooseHook(block: ResultBlock) {
+        val current = _state.value
+        val config = container.settings.llmConfig()
+        _state.update {
+            it.copy(busy = true, error = null, loggedIndices = emptySet(), streamText = "", pendingLarge = null)
+        }
         viewModelScope.launch {
             runCatching {
                 container.engine.writePost(
@@ -115,6 +198,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     hookLine = block.body,
                     context = container.userContext(),
                     config = config,
+                    onDelta = ::appendStream,
                 )
             }.onSuccess { output ->
                 _state.update {
@@ -123,12 +207,26 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                         output = output,
                         hooksVisible = false,
                         chosenHook = block,
+                        streamText = "",
                     )
                 }
+                persist()
             }.onFailure { error ->
-                _state.update { it.copy(busy = false, error = errorText(error)) }
+                _state.update { it.copy(busy = false, error = errorText(error), streamText = "") }
             }
         }
+    }
+
+    fun confirmLarge() {
+        val pending = _state.value.pendingLarge ?: return
+        _state.update { it.copy(pendingLarge = null) }
+        if (pending.hook == null) performRun() else performChooseHook(pending.hook)
+    }
+
+    fun cancelLarge() = _state.update { it.copy(pendingLarge = null) }
+
+    private fun appendStream(chunk: String) {
+        _state.update { it.copy(streamText = it.streamText + chunk) }
     }
 
     fun backToHooks() {
@@ -141,6 +239,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 loggedIndices = emptySet(),
             )
         }
+        persist()
     }
 
     /** Logs the chosen draft block. Each draft has its own button and its own log entry. */
@@ -156,20 +255,40 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
             firstLine = block.displayBody,
         )
         _state.update { it.copy(loggedIndices = it.loggedIndices + index) }
+        persist()
     }
 
     fun dismissError() = _state.update { it.copy(error = null) }
 
     fun authorName(): String = container.settings.settings.value.name
 
-    fun clearResult() = _state.update {
-        it.copy(
-            output = null,
-            hooksOutput = null,
-            error = null,
-            hooksVisible = false,
-            chosenHook = null,
-            loggedIndices = emptySet(),
+    fun clearResult() {
+        _state.update {
+            it.copy(
+                output = null,
+                hooksOutput = null,
+                error = null,
+                hooksVisible = false,
+                chosenHook = null,
+                loggedIndices = emptySet(),
+                streamText = "",
+            )
+        }
+        persist()
+    }
+
+    private fun persist(state: UiState = _state.value) {
+        val workflow = state.workflow ?: return
+        container.drafts.save(
+            workflow,
+            WorkflowDraft(
+                inputs = state.inputs,
+                output = state.output,
+                hooksOutput = state.hooksOutput,
+                hooksVisible = state.hooksVisible,
+                chosenHook = state.chosenHook,
+                loggedIndices = state.loggedIndices,
+            ),
         )
     }
 
@@ -182,4 +301,8 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
         LocaleHelper.localized(app(), container.settings.settings.value.language)
 
     private fun app(): Application = getApplication()
+
+    private companion object {
+        const val LARGE_PROMPT_TOKENS = 12_000
+    }
 }

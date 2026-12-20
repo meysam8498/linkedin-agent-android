@@ -67,6 +67,18 @@ class LlmPresetsTest {
     }
 
     @Test
+    fun `keyless fallbacks list the other free presets in order`() {
+        val fallbacks = LlmPresets.keylessFallbacks("https://api.llm7.io/v1")
+        assertEquals(2, fallbacks.size)
+        assertEquals("Kilo Gateway", fallbacks[0].name)
+        assertEquals("OVHcloud", fallbacks[1].name)
+        assertTrue(fallbacks.none { it.baseUrl == "https://api.llm7.io/v1" })
+        assertTrue(LlmPresets.keylessFallbacks("https://api.openai.com/v1").isEmpty())
+        assertEquals("LLM7", LlmPresets.keylessName("api.llm7.io/v1/"))
+        assertEquals(null, LlmPresets.keylessName("https://api.openai.com/v1"))
+    }
+
+    @Test
     fun `preset urls are distinct and none keeps the paid default`() {
         val urls = LlmPresets.FREE.map { it.baseUrl }
         assertEquals(urls.size, urls.toSet().size)

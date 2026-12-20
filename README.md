@@ -11,15 +11,35 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 ## Download and install
 
-[**Download the APK (v0.1.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v0.1.0/linkedin-agent-debug.apk)
+[**Download the APK (v1.1.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.1.0/linkedin-agent-release.apk)
 
 1. Open the download link on your Android phone.
 2. Open the file. If Android asks, allow install from this source.
 3. Install the app and open it.
 
-The file is a debug build for testing. It needs Android 8.0 or newer. See
+The file is a signed release build. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
-SHA-256 (v0.1.0): `44670f99a2f0e6ef9bad433a3a1e514b35f4732833232183d3f0de0a1111a45f`
+SHA-256 (v1.1.0): `f708f74fe40e8cdb44f653dd17f754972ed60ce29a0ec93dcce9e58585bd6f8d`
+
+> Release signing: the release APK is signed with a key kept outside git. Any later build
+> signed with the same key can update it in place. A fork without the key falls back to the
+> Android debug key, so it cannot update this release over an older install.
+
+## What is new in 1.1.0
+
+- Signed release APK with a fixed release key, so Android can update it in place.
+- Drafts: the inputs and the last result of each workflow are saved on the phone.
+- Post log screen: view, edit, delete and export entries as Markdown.
+- Share target: send text from another app to the app, then pick a workflow.
+- Backup and restore of profile context, voice file, LLM base URL and model, token saver
+  setting and post log. API keys, the LinkedIn secret and tokens are never exported.
+- Voice file can be built again from three posts in Settings.
+- Real LinkedIn token check: refresh near expiry, clear rejected tokens, and show reconnect
+  or refresh-failed messages on Home and Settings.
+- Free no-key providers fall back to the next free preset after a rate limit.
+- Large-prompt warning with a rough token estimate before sending.
+- Live output while the model writes; the final result is still parsed and humanized.
+- GitHub Actions workflow runs the unit tests and builds a debug APK on each push to main.
 
 ## What the app does
 
@@ -110,6 +130,8 @@ app/src/main/java/app/linkedinagent/
   data/SettingsRepository.kt
   data/TokenRepository.kt
   data/LogRepository.kt           local post log
+  data/DraftRepository.kt         saved workflow inputs and results
+  data/BackupRepository.kt        backup and restore of non-secret data
   workflow/WorkflowCatalog.kt     the eleven workflows and their inputs
   workflow/RepoCatalog.kt         hooks and rubric loaders
   workflow/PromptBuilder.kt       skill text + profile context + JSON contract
@@ -119,10 +141,13 @@ app/src/main/java/app/linkedinagent/
   ui/MainViewModel.kt
   ui/WorkflowViewModel.kt
   ui/HomeScreen.kt, OnboardingScreen.kt, WorkflowScreen.kt, SettingsScreen.kt
+  ui/LogScreen.kt, ShareScreen.kt  post log and shared-text picker
   ui/Components.kt, HumanizerText.kt, ErrorMessages.kt, LocaleHelper.kt, CarouselPdf.kt
   ui/theme/Theme.kt
-app/src/test/java/app/linkedinagent/  unit tests (51)
+app/src/test/java/app/linkedinagent/  unit tests (57)
 oauth-redirect/index.html        static redirect page for LinkedIn
+docs/real-device-test.md         steps to test on a real phone with real accounts
+.github/workflows/android.yml    CI: unit tests and debug build on each push
 ```
 
 ## Setup
@@ -182,7 +207,11 @@ In the app: **Settings**.
     on the phone with no network and does not reword the skill instructions or your text.
 - **Professional context**: headline, current position, name. The LinkedIn API does not return
   the headline or position, so onboarding asks once. Every prompt includes them.
-- **Voice**: build it from three posts in onboarding, or edit `voice.md` here.
+- **Voice**: build it from three posts in onboarding or in **Settings → Voice**, or edit
+  `voice.md` here.
+- **Backup and restore**: save the profile context, voice file, LLM URL and model, token
+  saver setting and post log to a JSON file, and restore them later. Keys and tokens stay
+  out of the file.
 
 No API key is hard-coded anywhere. There is no config file to edit.
 
@@ -216,9 +245,21 @@ Requirements: JDK 17+ (JDK 21 used here), Android SDK platform 37.2 and build-to
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 
 ./gradlew :app:assembleDebug          # APK at app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest      # 51 unit tests
+./gradlew :app:testDebugUnitTest      # 57 unit tests
+./gradlew :app:assembleRelease        # release APK (needs files/keystore.properties)
 ./gradlew installDebug                # with a device or emulator connected
 ```
+
+To sign a release build, create `files/keystore.properties` (git ignores `files/`):
+
+```properties
+storeFile=files/release.keystore
+storePassword=...
+keyAlias=linkedinagent
+keyPassword=...
+```
+
+Without that file, the release build falls back to the debug key.
 
 Or open the folder in Android Studio and press Run.
 
@@ -236,7 +277,9 @@ Two kinds of free providers are built in as presets:
 | OVHcloud | No | `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1` | `Mistral-Small-3.2-24B-Instruct-2506` | 2 requests/min per IP; EU-hosted, OVHcloud says data is not stored |
 
 The three no-key presets answered a real chat completion on 2026-12-19 without an API key.
-Limits and model names are controlled by the providers and can change.
+Limits and model names are controlled by the providers and can change. When a no-key preset
+answers with a rate limit, the app tries the other two no-key presets in order and notes in
+the result footer which provider answered.
 
 `core/TokenSaver.kt` is a local, deterministic prompt compressor. Its rules come from the
 "tier 1" steps of the token-saving repos listed in `NOTICE.md`: normalize line endings and
@@ -254,8 +297,15 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
   with `Retry-After` (capped at 15 s). Network timeouts and 5xx errors get clear messages.
 - `allowBackup="false"`; no token is exported. The carousel PDF is shared through a scoped
   FileProvider.
+- Backup export contains only profile context, voice file, LLM base URL and model, token
+  saver setting, non-secret LinkedIn app fields and the post log. Keys, the client secret
+  and tokens are never written to it.
+- Drafts and the post log stay on the phone in app-private storage.
+- A LinkedIn token is checked for real when Home or Settings opens: it is refreshed near
+  expiry, a rejected token is cleared, and the user sees a reconnect message when needed.
 - If the model returns something that is not the requested JSON, the app shows the raw text
   instead of pretending it parsed.
+- A large prompt (rough token estimate over 12,000) asks for confirmation before sending.
 
 ## Assumptions and limits (please correct me if you want them different)
 
@@ -279,7 +329,7 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 
 ## Tests
 
-`app/src/test/java/app/linkedinagent/` covers 51 tests:
+`app/src/test/java/app/linkedinagent/` covers 57 tests:
 
 - humanizer cleaning and scoring (hidden characters, dashes, quotes, swaps, filler, URLs, flags,
   fingerprint cap, verdicts, determinism);
@@ -293,7 +343,13 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 - token saver (spaces, hidden characters, duplicate lines and paragraphs, Persian ZWNJ kept,
   deterministic output, token estimate);
 - provider presets (keyed presets need a key, keyless presets work with no key, distinct URLs,
-  base URL without a scheme is fixed on save, invalid URLs are rejected).
+  base URL without a scheme is fixed on save, invalid URLs are rejected, keyless fallback
+  order);
+- free-provider fallback after a rate limit, streamed text reaching the listener, large-prompt
+  token estimates, and restoring a saved result with a rebuilt humanizer report.
+
+For the steps that need a real phone, a real LinkedIn app and a real LLM key, see
+[docs/real-device-test.md](docs/real-device-test.md).
 
 ## License and attribution
 

@@ -52,6 +52,50 @@ class LogRepository(context: Context) {
         _entries.value = updated
     }
 
+    fun deleteAt(index: Int) {
+        val current = _entries.value
+        if (index !in current.indices) return
+        val updated = current.toMutableList().apply { removeAt(index) }
+        save(updated)
+        _entries.value = updated
+    }
+
+    fun updateAt(index: Int, workflow: String, hook: String, firstLine: String) {
+        val current = _entries.value
+        if (index !in current.indices) return
+        val updated = current.toMutableList()
+        updated[index] = updated[index].copy(
+            workflow = workflow.trim(),
+            hook = hook.trim(),
+            firstLine = firstLine.trim().lineSequence().firstOrNull().orEmpty(),
+        )
+        save(updated)
+        _entries.value = updated
+    }
+
+    fun all(): List<PostLogEntry> = _entries.value
+
+    fun replaceAll(entries: List<PostLogEntry>) {
+        val cleaned = entries.takeLast(MAX_ENTRIES)
+        save(cleaned)
+        _entries.value = cleaned
+    }
+
+    /** Markdown export, in the same shape as the repo's log.md. */
+    fun markdown(): String = buildString {
+        appendLine("# Post log")
+        appendLine()
+        if (_entries.value.isEmpty()) {
+            appendLine("No posts logged yet.")
+        } else {
+            for (entry in _entries.value) {
+                val hook = if (entry.hook.isNotBlank()) " · ${entry.hook}" else ""
+                appendLine("- ${entry.formattedDate()} · ${entry.workflow}$hook")
+                appendLine("  ${entry.firstLine}")
+            }
+        }
+    }
+
     /** Text for the plan prompt. Keeps the last [days] days so the week does not repeat itself. */
     fun recentForPrompt(now: Long = System.currentTimeMillis(), days: Long = 14): String {
         val cutoff = now - days * 24 * 60 * 60 * 1000

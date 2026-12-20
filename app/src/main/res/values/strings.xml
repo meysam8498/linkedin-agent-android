@@ -252,4 +252,44 @@
     <string name="workflow_pdf_failed">Could not build the PDF: %1$s</string>
     <string name="error_linkedin_config">LinkedIn app credentials are incomplete. Fill in Client ID, secret and redirect URL in Settings.</string>
     <string name="error_no_browser">No app found to open the LinkedIn sign-in page.</string>
+
+    <!-- Version 1.1.0 additions -->
+    <string name="home_log">Post log</string>
+    <string name="home_linkedin_expires">Access token valid until %1$s</string>
+    <string name="linkedin_session_refreshed">LinkedIn token refreshed.</string>
+    <string name="linkedin_refresh_failed_expired">The LinkedIn token expired and refresh failed. Check your connection, then connect again.</string>
+    <string name="linkedin_refresh_failed_valid">The LinkedIn token could not be refreshed yet. It still works until it expires.</string>
+    <string name="linkedin_reconnect_needed">LinkedIn session ended. Connect LinkedIn again.</string>
+    <string name="workflow_fallback_note">Used %2$s after %1$s was rate limited.</string>
+    <string name="large_prompt_title">Large prompt</string>
+    <string name="large_prompt_body">This prompt is about %1$d tokens. Free providers may be slow or fail on it. Send it anyway?</string>
+    <string name="large_prompt_send">Send anyway</string>
+    <string name="workflow_streaming_title">Live output</string>
+    <string name="workflow_streaming_note">Raw text from the model. The final result is cleaned and scored when it finishes.</string>
+    <string name="settings_voice_build_title">Build again from your posts</string>
+    <string name="settings_voice_build_hint">Paste up to three posts you wrote, then build the voice file again.</string>
+    <string name="settings_voice_build_button">Build voice file</string>
+    <string name="settings_backup_section">Backup and restore</string>
+    <string name="settings_backup_hint">Save your profile context, voice file, LLM base URL and model, token saver setting and post log to a JSON file. API keys, the LinkedIn secret and tokens are not included.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="backup_export_done">Backup saved.</string>
+    <string name="backup_import_done">Backup restored. Keys and tokens were not changed.</string>
+    <string name="backup_failed">Backup failed: %1$s</string>
+    <string name="log_title">Post log</string>
+    <string name="log_hint">The dates, hooks and first lines of posts you marked as posted. The weekly plan reads this list so it avoids repeats.</string>
+    <string name="log_empty">No posts logged yet. Open a Post or Carousel result and tap Mark as posted.</string>
+    <string name="log_export">Export as Markdown</string>
+    <string name="log_export_done">Log exported.</string>
+    <string name="log_export_failed">Could not export the log: %1$s</string>
+    <string name="log_edit">Edit</string>
+    <string name="log_delete">Delete</string>
+    <string name="log_edit_title">Edit log entry</string>
+    <string name="log_workflow">Workflow</string>
+    <string name="log_hook">Hook</string>
+    <string name="log_first_line">First line</string>
+    <string name="share_title">Share to LinkedIn Agent</string>
+    <string name="share_hint">Pick a workflow. The shared text fills its first field. Review it, then tap Run.</string>
+    <string name="share_preview">Shared text</string>
+    <string name="share_choose">Use with</string>
 </resources>

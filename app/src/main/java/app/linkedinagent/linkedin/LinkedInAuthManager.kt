@@ -23,6 +23,20 @@ sealed interface AuthResult {
     ) : AuthResult
 }
 
+/** Real state of the saved LinkedIn session, checked against the stored token and its expiry. */
+sealed interface LinkedInSession {
+    data object NotConnected : LinkedInSession
+    data class Valid(
+        val expiresAtMillis: Long,
+        val refreshed: Boolean,
+        val refreshable: Boolean,
+    ) : LinkedInSession
+    /** A refresh was tried but failed; [expired] is true when the old token can no longer be used. */
+    data class RefreshFailed(val expired: Boolean) : LinkedInSession
+    /** The token was rejected or has expired with no way to refresh it. The user must connect again. */
+    data class NeedsReconnect(val reason: String) : LinkedInSession
+}
+
 /**
  * Runs LinkedIn's authorization code flow:
  * 1. build the authorize URL and remember the state value,
@@ -37,7 +51,7 @@ class LinkedInAuthManager(
     private val settings: SettingsRepository,
     private val tokens: TokenRepository,
 ) {
-    /** Returns the URL to open in the browser, or throws if the app credentials are missing. */
+    /** Returns the URL to open in a browser, or throws if the app credentials are missing. */
     fun beginAuthorization(): String {
         val config = settings.linkedInConfig()
         if (!config.isComplete) throw LinkedInException.NotConfigured
@@ -75,36 +89,66 @@ class LinkedInAuthManager(
         error.toAuthResult()
     }
 
+    /** Checks the saved session, refreshes the token when it is near expiry, and reports the truth. */
+    suspend fun checkSession(now: Long = System.currentTimeMillis()): LinkedInSession =
+        resolveToken(now).first
+
     /**
      * A token for the LinkedIn API, refreshed when needed. Returns null when there is no
      * usable token (connect again). Network failures fall back to a still-valid token.
      */
-    suspend fun validAccessToken(now: Long = System.currentTimeMillis()): String? {
-        val token = tokens.load() ?: return null
-        if (!TokenPolicy.needsRefresh(token.expiresAtMillis, now)) return token.accessToken
+    suspend fun validAccessToken(now: Long = System.currentTimeMillis()): String? =
+        resolveToken(now).second
+
+    private suspend fun resolveToken(
+        now: Long,
+    ): Pair<LinkedInSession, String?> {
+        val token = tokens.load()
+        if (token == null) {
+            if (settings.settings.value.isLinkedInConnected) settings.clearLinkedInSession()
+            return LinkedInSession.NotConnected to null
+        }
+        val refreshable = token.refreshToken != null
+        if (!TokenPolicy.needsRefresh(token.expiresAtMillis, now)) {
+            return LinkedInSession.Valid(token.expiresAtMillis, refreshed = false, refreshable = refreshable) to
+                token.accessToken
+        }
         val refresh = token.refreshToken
         val config = settings.linkedInConfig()
         if (refresh != null && config.isComplete) {
-            try {
+            return try {
                 val refreshed = api.refresh(config, refresh)
                 tokens.save(refreshed)
                 settings.markLinkedInToken(refreshed)
-                return refreshed.accessToken
+                LinkedInSession.Valid(
+                    expiresAtMillis = refreshed.expiresAtMillis,
+                    refreshed = true,
+                    refreshable = refreshed.refreshToken != null,
+                ) to refreshed.accessToken
             } catch (error: LinkedInException.Unauthorized) {
                 tokens.clear()
                 settings.clearLinkedInSession()
-                return null
+                LinkedInSession.NeedsReconnect("rejected") to null
             } catch (error: LinkedInException) {
-                if (!TokenPolicy.isExpired(token.expiresAtMillis, now)) return token.accessToken
-                throw error
+                if (TokenPolicy.isExpired(token.expiresAtMillis, now)) {
+                    // Keep the stored token so the user can try again when the network is back.
+                    LinkedInSession.RefreshFailed(expired = true) to null
+                } else {
+                    LinkedInSession.Valid(
+                        expiresAtMillis = token.expiresAtMillis,
+                        refreshed = false,
+                        refreshable = true,
+                    ) to token.accessToken
+                }
             }
         }
         if (TokenPolicy.isExpired(token.expiresAtMillis, now)) {
             tokens.clear()
             settings.clearLinkedInSession()
-            return null
+            return LinkedInSession.NeedsReconnect("expired") to null
         }
-        return token.accessToken
+        return LinkedInSession.Valid(token.expiresAtMillis, refreshed = false, refreshable = false) to
+            token.accessToken
     }
 
     fun disconnect() {

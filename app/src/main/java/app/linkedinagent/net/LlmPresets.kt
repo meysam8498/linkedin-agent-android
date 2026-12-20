@@ -71,4 +71,17 @@ object LlmPresets {
         val url = LlmConfig.normalizeBaseUrl(baseUrl)
         return KEYLESS.any { it.baseUrl == url }
     }
+
+    /** Name of the keyless preset for this base URL, or null for any other URL. */
+    fun keylessName(baseUrl: String): String? {
+        val url = LlmConfig.normalizeBaseUrl(baseUrl)
+        return KEYLESS.firstOrNull { it.baseUrl == url }?.name
+    }
+
+    /** The other keyless presets to try, in order, when the current one is rate limited. */
+    fun keylessFallbacks(baseUrl: String): List<LlmPreset> {
+        val url = LlmConfig.normalizeBaseUrl(baseUrl)
+        if (KEYLESS.none { it.baseUrl == url }) return emptyList()
+        return KEYLESS.filter { it.baseUrl != url }
+    }
 }

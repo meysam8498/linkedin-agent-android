@@ -26,6 +26,7 @@ import app.linkedinagent.ui.theme.LinkedInAgentTheme
 class MainActivity : ComponentActivity() {
 
     private var authUri by mutableStateOf<String?>(null)
+    private var sharedText by mutableStateOf<String?>(null)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         authUri = intent?.dataString?.takeIf { it.startsWith("linkedinagent://") }
+        sharedText = extractSharedText(intent)
 
         setContent {
             val vm: MainViewModel = viewModel()
@@ -65,6 +67,8 @@ class MainActivity : ComponentActivity() {
                         viewModel = vm,
                         ui = ui,
                         onLanguageChange = vm::setLanguage,
+                        sharedText = sharedText,
+                        onSharedTextConsumed = { sharedText = null },
                     )
                 }
             }
@@ -75,12 +79,21 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         authUri = intent.dataString?.takeIf { it.startsWith("linkedinagent://") }
+        sharedText = extractSharedText(intent)
+    }
+
+    private fun extractSharedText(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        if (intent.type?.startsWith("text/") != true) return null
+        return intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }
     }
 }
 
 private const val ROUTE_HOME = "home"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_ONBOARDING = "onboarding"
+private const val ROUTE_LOG = "log"
+private const val ROUTE_SHARE = "share"
 private const val ROUTE_WORKFLOW_PREFIX = "workflow:"
 
 @androidx.compose.runtime.Composable
@@ -88,6 +101,8 @@ private fun AppRoot(
     viewModel: MainViewModel,
     ui: MainViewModel.UiState,
     onLanguageChange: (String) -> Unit,
+    sharedText: String?,
+    onSharedTextConsumed: () -> Unit,
 ) {
     val context = LocalContext.current
     // Kept as a saved string so rotation, dark-mode changes and language changes keep the screen.
@@ -97,6 +112,17 @@ private fun AppRoot(
     // Where Back from Settings goes: the screen that opened Settings.
     val defaultBackTarget = if (ui.settings.onboardingDone) ROUTE_HOME else ROUTE_ONBOARDING
     var settingsOrigin by rememberSaveable { mutableStateOf(defaultBackTarget) }
+    var shareBody by rememberSaveable { mutableStateOf("") }
+    var pendingSharedText by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) {
+            shareBody = sharedText
+            pendingSharedText = null
+            route = ROUTE_SHARE
+            onSharedTextConsumed()
+        }
+    }
 
     val connectLinkedIn: () -> Unit = {
         val url = viewModel.beginLinkedInAuth()
@@ -129,8 +155,10 @@ private fun AppRoot(
         route == ROUTE_HOME -> HomeScreen(
             ui = ui,
             onOpenSettings = openSettings,
+            onOpenLog = { route = ROUTE_LOG },
             onOpenWorkflow = { workflow -> route = ROUTE_WORKFLOW_PREFIX + workflow.name },
             onConnectLinkedIn = connectLinkedIn,
+            onCheckLinkedIn = viewModel::refreshLinkedInStatus,
             onDismissMessage = viewModel::consumeMessage,
             onDismissError = viewModel::consumeError,
         )
@@ -141,6 +169,21 @@ private fun AppRoot(
             onLanguageChange = onLanguageChange,
             onConnectLinkedIn = connectLinkedIn,
         )
+        route == ROUTE_LOG -> LogScreen(
+            viewModel = viewModel,
+            onBack = { route = ROUTE_HOME },
+        )
+        route == ROUTE_SHARE -> ShareScreen(
+            text = shareBody,
+            onBack = {
+                pendingSharedText = null
+                route = ROUTE_HOME
+            },
+            onPick = { workflow ->
+                pendingSharedText = shareBody
+                route = ROUTE_WORKFLOW_PREFIX + workflow.name
+            },
+        )
         else -> {
             val workflow = app.linkedinagent.workflow.WorkflowId.fromKey(
                 route.removePrefix(ROUTE_WORKFLOW_PREFIX),
@@ -150,6 +193,8 @@ private fun AppRoot(
                     workflow = workflow,
                     onBack = { route = ROUTE_HOME },
                     onOpenSettings = openSettings,
+                    sharedText = pendingSharedText,
+                    onSharedTextConsumed = { pendingSharedText = null },
                 )
             } else {
                 route = ROUTE_HOME

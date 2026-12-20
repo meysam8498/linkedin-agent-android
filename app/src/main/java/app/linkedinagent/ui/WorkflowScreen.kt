@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,14 +47,36 @@ fun WorkflowScreen(
     workflow: WorkflowId,
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    sharedText: String? = null,
+    onSharedTextConsumed: () -> Unit = {},
 ) {
     val vm: WorkflowViewModel = viewModel(key = "workflow-${workflow.name}")
-    LaunchedEffect(workflow) { vm.ensure(workflow) }
+    LaunchedEffect(workflow, sharedText) {
+        vm.ensure(workflow)
+        if (sharedText != null) {
+            vm.applySharedText(sharedText)
+            onSharedTextConsumed()
+        }
+    }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pdfBusy by remember { mutableStateOf(false) }
     var pdfError by remember { mutableStateOf<String?>(null) }
+
+    state.pendingLarge?.let { pending ->
+        AlertDialog(
+            onDismissRequest = vm::cancelLarge,
+            title = { Text(stringResource(R.string.large_prompt_title)) },
+            text = { Text(stringResource(R.string.large_prompt_body, pending.tokens)) },
+            confirmButton = {
+                TextButton(onClick = vm::confirmLarge) { Text(stringResource(R.string.large_prompt_send)) }
+            },
+            dismissButton = {
+                TextButton(onClick = vm::cancelLarge) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -119,6 +142,20 @@ fun WorkflowScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(modifier = Modifier.height(18.dp))
                     Text(stringResource(R.string.common_running))
+                }
+                if (state.streamText.isNotBlank()) {
+                    SectionCard(title = stringResource(R.string.workflow_streaming_title)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SelectionContainer {
+                                Text(state.streamText, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(
+                                text = stringResource(R.string.workflow_streaming_note),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -276,5 +313,3 @@ private fun HookCard(block: ResultBlock, onUse: () -> Unit, enabled: Boolean) {
         }
     }
 }
-
-

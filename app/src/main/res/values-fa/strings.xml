@@ -252,4 +252,44 @@
     <string name="workflow_pdf_failed">ساخت PDF ممکن نشد: %1$s</string>
     <string name="error_linkedin_config">اطلاعات برنامهٔ لینکدین کامل نیست. Client ID، رمز و نشانی بازگشت را در تنظیمات پر کن.</string>
     <string name="error_no_browser">برنامه‌ای برای باز کردن صفحهٔ ورود لینکدین پیدا نشد.</string>
+
+    <!-- Version 1.1.0 additions -->
+    <string name="home_log">دفترچهٔ پست‌ها</string>
+    <string name="home_linkedin_expires">توکن دسترسی تا %1$s معتبر است</string>
+    <string name="linkedin_session_refreshed">توکن لینکدین تازه شد.</string>
+    <string name="linkedin_refresh_failed_expired">توکن لینکدین منقضی شد و تازه‌سازی ناموفق بود. اتصال را بررسی کن و دوباره متصل شو.</string>
+    <string name="linkedin_refresh_failed_valid">تازه‌سازی توکن لینکدین فعلاً ممکن نشد. توکن تا پایان اعتبارش کار می‌کند.</string>
+    <string name="linkedin_reconnect_needed">نشست لینکدین تمام شد. دوباره به لینکدین متصل شو.</string>
+    <string name="workflow_fallback_note">از %2$s استفاده شد چون %1$s محدودیت نرخ داشت.</string>
+    <string name="large_prompt_title">پرامپت بزرگ</string>
+    <string name="large_prompt_body">این پرامپت حدود %1$d توکن است. سرویس‌های رایگان ممکن است کند باشند یا خطا بدهند. باز هم بفرست؟</string>
+    <string name="large_prompt_send">باز هم بفرست</string>
+    <string name="workflow_streaming_title">خروجی زنده</string>
+    <string name="workflow_streaming_note">متن خام مدل. نتیجهٔ نهایی پس از پایان تمیز و امتیازدهی می‌شود.</string>
+    <string name="settings_voice_build_title">ساختن دوباره از نوشته‌هایت</string>
+    <string name="settings_voice_build_hint">حداکثر سه نوشتهٔ خودت را بچسبان، بعد پروندهٔ صدا را دوباره بساز.</string>
+    <string name="settings_voice_build_button">ساختن پروندهٔ صدا</string>
+    <string name="settings_backup_section">پشتیبان‌گیری و بازگردانی</string>
+    <string name="settings_backup_hint">زمینهٔ نمایه، پروندهٔ صدا، نشانی پایه و مدل، تنظیم کاهش توکن و دفترچهٔ پست‌ها را در یک پروندهٔ JSON ذخیره کن. کلیدهای API، رمز لینکدین و توکن‌ها در آن نیستند.</string>
+    <string name="settings_backup_export">خروجی پشتیبان</string>
+    <string name="settings_backup_import">ورود پشتیبان</string>
+    <string name="backup_export_done">پشتیبان ذخیره شد.</string>
+    <string name="backup_import_done">پشتیبان بازگردانی شد. کلیدها و توکن‌ها تغییر نکردند.</string>
+    <string name="backup_failed">پشتیبان‌گیری ناموفق بود: %1$s</string>
+    <string name="log_title">دفترچهٔ پست‌ها</string>
+    <string name="log_hint">تاریخ، شروع‌کننده و خط اول پست‌هایی که به‌عنوان منتشرشده علامت زدی. برنامهٔ هفتگی این فهرست را می‌خواند تا تکرار نکند.</string>
+    <string name="log_empty">هنوز پستی ثبت نشده. نتیجهٔ پست یا کاروسل را باز کن و «علامت‌گذاری به‌عنوان منتشرشده» را بزن.</string>
+    <string name="log_export">خروجی Markdown</string>
+    <string name="log_export_done">دفترچه صادر شد.</string>
+    <string name="log_export_failed">صدور دفترچه ممکن نشد: %1$s</string>
+    <string name="log_edit">ویرایش</string>
+    <string name="log_delete">حذف</string>
+    <string name="log_edit_title">ویرایش مدخل</string>
+    <string name="log_workflow">گردش‌کار</string>
+    <string name="log_hook">شروع‌کننده</string>
+    <string name="log_first_line">خط اول</string>
+    <string name="share_title">هم‌رسانی به LinkedIn Agent</string>
+    <string name="share_hint">یک گردش‌کار انتخاب کن. متن هم‌رسانی‌شده خانهٔ اول آن را پر می‌کند. مرورش کن و بعد اجرا را بزن.</string>
+    <string name="share_preview">متن هم‌رسانی‌شده</string>
+    <string name="share_choose">استفاده در</string>
 </resources>

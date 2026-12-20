@@ -1,20 +1,26 @@
 package app.linkedinagent.ui
 
 import android.app.Application
+import android.content.ContentResolver
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.linkedinagent.LinkedInAgentApp
 import app.linkedinagent.R
 import app.linkedinagent.data.AppSettings
+import app.linkedinagent.data.PostLogEntry
 import app.linkedinagent.linkedin.AuthFailure
 import app.linkedinagent.linkedin.AuthResult
 import app.linkedinagent.linkedin.LinkedInException
+import app.linkedinagent.linkedin.LinkedInSession
 import app.linkedinagent.net.LlmException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Owns settings, the LinkedIn sign-in flow and the voice file builder.
@@ -32,10 +38,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val error: String? = null,
         val testing: Boolean = false,
         val testResult: String? = null,
+        val linkedInNotice: String? = null,
+        val linkedInChecking: Boolean = false,
     )
 
     private val _state = MutableStateFlow(UiState(settingsRepo.settings.value))
     val state: StateFlow<UiState> = _state.asStateFlow()
+
+    /** The post log, for the log screen. */
+    val logEntries: StateFlow<List<PostLogEntry>> get() = container.logs.entries
 
     private var lastHandledUri: String? = null
 
@@ -194,6 +205,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     _state.update {
                         it.copy(
                             busy = false,
+                            linkedInNotice = null,
                             message = getString(R.string.oauth_success, result.user.name.ifBlank { result.user.email }),
                         )
                     }
@@ -207,7 +219,109 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun disconnectLinkedIn() {
         container.auth.disconnect()
-        _state.update { it.copy(message = null, error = null) }
+        _state.update { it.copy(message = null, error = null, linkedInNotice = null) }
+    }
+
+    /**
+     * Checks the saved LinkedIn token for real: refreshes it when needed, clears it when
+     * LinkedIn rejects it, and reports whether it is valid, refresh-failed or gone.
+     */
+    fun refreshLinkedInStatus() {
+        if (_state.value.linkedInChecking) return
+        val current = settingsRepo.settings.value
+        if (!current.isLinkedInConnected && container.tokens.load() == null) {
+            if (_state.value.linkedInNotice != null) _state.update { it.copy(linkedInNotice = null) }
+            return
+        }
+        _state.update { it.copy(linkedInChecking = true) }
+        viewModelScope.launch {
+            val session = runCatching { container.auth.checkSession() }.getOrNull()
+            val notice = when (session) {
+                is LinkedInSession.Valid -> if (session.refreshed) {
+                    getString(R.string.linkedin_session_refreshed)
+                } else {
+                    null
+                }
+                is LinkedInSession.RefreshFailed -> getString(
+                    if (session.expired) R.string.linkedin_refresh_failed_expired else R.string.linkedin_refresh_failed_valid,
+                )
+                is LinkedInSession.NeedsReconnect -> getString(R.string.linkedin_reconnect_needed)
+                else -> null
+            }
+            _state.update { it.copy(linkedInChecking = false, linkedInNotice = notice) }
+        }
+    }
+
+    // ------------------------------------------------------------ post log
+
+    fun deleteLog(index: Int) {
+        container.logs.deleteAt(index)
+    }
+
+    fun updateLog(index: Int, workflow: String, hook: String, firstLine: String) {
+        container.logs.updateAt(index, workflow, hook, firstLine)
+    }
+
+    fun exportLog(resolver: ContentResolver, uri: Uri) {
+        val done = getString(R.string.log_export_done)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val out = resolver.openOutputStream(uri, "wt") ?: error("cannot open file")
+                    out.use { it.write(container.logs.markdown().toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            result.onSuccess {
+                _state.update { it.copy(message = done, error = null) }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(message = null, error = getString(R.string.log_export_failed, error.message.orEmpty()))
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ backup and restore
+
+    fun exportBackup(resolver: ContentResolver, uri: Uri) {
+        val done = getString(R.string.backup_export_done)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val out = resolver.openOutputStream(uri, "wt") ?: error("cannot open file")
+                    out.use { it.write(container.backup.exportJson().toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            result.onSuccess {
+                _state.update { it.copy(message = done, error = null) }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(message = null, error = getString(R.string.backup_failed, error.message.orEmpty()))
+                }
+            }
+        }
+    }
+
+    fun importBackup(resolver: ContentResolver, uri: Uri) {
+        val done = getString(R.string.backup_import_done)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = resolver.openInputStream(uri)
+                        ?.bufferedReader(Charsets.UTF_8)
+                        ?.use { it.readText() }
+                        ?: error("cannot read file")
+                    container.backup.importJson(raw)
+                }
+            }
+            result.onSuccess {
+                _state.update { it.copy(message = done, error = null) }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(message = null, error = getString(R.string.backup_failed, error.message.orEmpty()))
+                }
+            }
+        }
     }
 
     private fun authFailureText(failed: AuthResult.Failed): String = when (failed.failure) {

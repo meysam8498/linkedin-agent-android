@@ -16,6 +16,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -28,26 +29,9 @@ class OpenAiCompatibleClient(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : LlmClient {
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     override suspend fun complete(system: String, user: String, config: LlmConfig): String {
         if (!config.isUsable) throw LlmException.NoKey
-
-        val payload = buildJsonObject {
-            put("model", config.model)
-            put("temperature", config.temperature)
-            put("max_tokens", config.maxTokens)
-            put("messages", buildJsonArray {
-                add(buildJsonObject {
-                    put("role", "system")
-                    put("content", system)
-                })
-                add(buildJsonObject {
-                    put("role", "user")
-                    put("content", user)
-                })
-            })
-        }.toString()
+        val payload = payload(system, user, config, stream = false)
 
         var lastError: LlmException? = null
         for (attempt in 0..RetryPolicy.MAX_RETRIES) {
@@ -66,40 +50,141 @@ class OpenAiCompatibleClient(
         throw lastError ?: LlmException.Network
     }
 
+    /**
+     * Streams the answer as server-sent events. A provider that ignores "stream": true and
+     * sends normal JSON still works: the full text is sent to [onDelta] once.
+     */
+    override suspend fun completeStream(
+        system: String,
+        user: String,
+        config: LlmConfig,
+        onDelta: (String) -> Unit,
+    ): String {
+        if (!config.isUsable) throw LlmException.NoKey
+        val payload = payload(system, user, config, stream = true)
+
+        var lastError: LlmException? = null
+        for (attempt in 0..RetryPolicy.MAX_RETRIES) {
+            var emitted = false
+            val result = runCatching {
+                requestStream(payload, config) { delta ->
+                    emitted = true
+                    onDelta(delta)
+                }
+            }.getOrElse { error -> throw mapError(error) }
+            when (result) {
+                is Attempt.Success -> return result.content
+                is Attempt.Failure -> {
+                    lastError = result.error
+                    // Never repeat a request after text is already on screen.
+                    if (emitted || attempt == RetryPolicy.MAX_RETRIES) break
+                    if (!result.retryable) throw result.error
+                    delay(RetryPolicy.delayMillis(attempt, result.retryAfter))
+                }
+            }
+        }
+        throw lastError ?: LlmException.Network
+    }
+
+    private fun payload(system: String, user: String, config: LlmConfig, stream: Boolean): String =
+        buildJsonObject {
+            put("model", config.model)
+            put("temperature", config.temperature)
+            put("max_tokens", config.maxTokens)
+            if (stream) put("stream", true)
+            put("messages", buildJsonArray {
+                add(buildJsonObject {
+                    put("role", "system")
+                    put("content", system)
+                })
+                add(buildJsonObject {
+                    put("role", "user")
+                    put("content", user)
+                })
+            })
+        }.toString()
+
     private sealed interface Attempt {
         data class Success(val content: String) : Attempt
         data class Failure(val error: LlmException, val retryable: Boolean, val retryAfter: Int? = null) : Attempt
     }
 
-    private suspend fun request(payload: String, config: LlmConfig): Attempt = withContext(dispatcher) {
+    private fun requestBuilder(config: LlmConfig, accept: String): Request.Builder {
         // Keyless providers get no Authorization header. Optional keys still work when present.
         val builder = Request.Builder()
             .url(config.completionsUrl)
-            .header("Accept", "application/json")
-            .post(payload.toRequestBody(JSON_MEDIA))
+            .header("Accept", accept)
         if (config.apiKey.isNotBlank()) builder.header("Authorization", "Bearer ${config.apiKey}")
-        val request = builder.build()
+        return builder
+    }
+
+    private suspend fun request(payload: String, config: LlmConfig): Attempt = withContext(dispatcher) {
+        val request = requestBuilder(config, "application/json")
+            .post(payload.toRequestBody(JSON_MEDIA))
+            .build()
 
         http.newCall(request).execute().use { response ->
-            val body = response.body.string()
-            if (!response.isSuccessful) {
-                val error = when {
-                    response.code == 401 || response.code == 403 -> LlmException.Unauthorized
-                    response.code == 429 -> LlmException.RateLimited(
-                        RetryPolicy.retryAfterSeconds(response.header("Retry-After")) ?: 5,
-                    )
-                    else -> LlmException.Server(response.code)
-                }
-                return@withContext Attempt.Failure(
-                    error = error,
-                    retryable = RetryPolicy.shouldRetry(response.code),
-                    retryAfter = RetryPolicy.retryAfterSeconds(response.header("Retry-After")),
-                )
-            }
-            val content = extractContent(body)
+            if (!response.isSuccessful) return@withContext failureFor(response, response.body.string())
+            val content = extractContent(response.body.string())
                 ?: return@withContext Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
             Attempt.Success(content)
         }
+    }
+
+    private suspend fun requestStream(
+        payload: String,
+        config: LlmConfig,
+        onDelta: (String) -> Unit,
+    ): Attempt = withContext(dispatcher) {
+        val request = requestBuilder(config, "text/event-stream")
+            .post(payload.toRequestBody(JSON_MEDIA))
+            .build()
+
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@withContext failureFor(response, response.body.string())
+            val contentType = response.header("Content-Type").orEmpty()
+            if (!contentType.contains("text/event-stream", ignoreCase = true)) {
+                // Some compatible servers answer normal JSON even when stream is requested.
+                val content = extractContent(response.body.string())
+                    ?: return@withContext Attempt.Failure(LlmException.BadResponse("no message content"), retryable = false)
+                onDelta(content)
+                return@withContext Attempt.Success(content)
+            }
+            val body = response.body
+            val source = body.source()
+            val content = StringBuilder()
+            while (true) {
+                val line = source.readUtf8Line() ?: break
+                val trimmed = line.trim()
+                if (!trimmed.startsWith("data:")) continue
+                val data = trimmed.removePrefix("data:").trim()
+                if (data == "[DONE]") break
+                val delta = extractDelta(data)
+                if (!delta.isNullOrEmpty()) {
+                    content.append(delta)
+                    onDelta(delta)
+                }
+            }
+            if (content.isEmpty()) {
+                return@withContext Attempt.Failure(LlmException.BadResponse("empty stream"), retryable = false)
+            }
+            Attempt.Success(content.toString())
+        }
+    }
+
+    private fun failureFor(response: Response, body: String): Attempt.Failure {
+        val error = when {
+            response.code == 401 || response.code == 403 -> LlmException.Unauthorized
+            response.code == 429 -> LlmException.RateLimited(
+                RetryPolicy.retryAfterSeconds(response.header("Retry-After")) ?: 5,
+            )
+            else -> LlmException.Server(response.code)
+        }
+        return Attempt.Failure(
+            error = error,
+            retryable = RetryPolicy.shouldRetry(response.code),
+            retryAfter = RetryPolicy.retryAfterSeconds(response.header("Retry-After")),
+        )
     }
 
     private fun extractContent(body: String): String? = runCatching {
@@ -108,6 +193,14 @@ class OpenAiCompatibleClient(
         val firstChoice = choices.firstOrNull()?.jsonObject ?: return@runCatching null
         val message = firstChoice["message"]?.jsonObject ?: return@runCatching null
         message["content"]?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+    private fun extractDelta(data: String): String? = runCatching {
+        val root = Json.parseToJsonElement(data).jsonObject
+        val choices = root["choices"] as? JsonArray ?: return@runCatching null
+        val firstChoice = choices.firstOrNull()?.jsonObject ?: return@runCatching null
+        val delta = firstChoice["delta"]?.jsonObject ?: return@runCatching null
+        delta["content"]?.jsonPrimitive?.contentOrNull
     }.getOrNull()
 
     private fun mapError(error: Throwable): LlmException = when (error) {

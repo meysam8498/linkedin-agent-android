@@ -49,6 +49,21 @@ data class LlmConfig(
 
 interface LlmClient {
     suspend fun complete(system: String, user: String, config: LlmConfig): String
+
+    /**
+     * Same call, but calls [onDelta] with each new piece of text as it arrives.
+     * Clients that cannot stream use the plain request and send the whole text once.
+     */
+    suspend fun completeStream(
+        system: String,
+        user: String,
+        config: LlmConfig,
+        onDelta: (String) -> Unit,
+    ): String {
+        val text = complete(system, user, config)
+        if (text.isNotEmpty()) onDelta(text)
+        return text
+    }
 }
 
 /** Every failure the UI must handle, with enough detail to write a useful message. */

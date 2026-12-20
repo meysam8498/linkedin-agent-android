@@ -24,6 +24,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Shared text from other apps: pick a workflow and fill its first field. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
             <!-- OAuth redirect target: the HTTPS redirect page forwards code and state here. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

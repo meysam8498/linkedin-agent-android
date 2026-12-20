@@ -139,6 +139,36 @@ class SettingsRepository(
         refresh()
     }
 
+    /** Restores the non-secret settings from a backup file. Keys and tokens are not touched. */
+    fun applyBackup(
+        language: String,
+        name: String,
+        headline: String,
+        position: String,
+        voiceMarkdown: String,
+        llmBaseUrl: String,
+        llmModel: String,
+        saveTokens: Boolean,
+        linkedInClientId: String,
+        linkedInRedirectUri: String,
+    ) {
+        val current = _settings.value
+        prefs.edit()
+            .putString(KEY_LANGUAGE, if (language == "fa") "fa" else "en")
+            .putString(KEY_NAME, name.trim())
+            .putString(KEY_HEADLINE, headline.trim())
+            .putString(KEY_POSITION, position.trim())
+            .putString(KEY_VOICE, voiceMarkdown)
+            .putString(KEY_LLM_BASE_URL, LlmConfig.normalizeBaseUrl(llmBaseUrl).ifBlank { LlmConfig.DEFAULT_BASE_URL })
+            .putString(KEY_LLM_MODEL, llmModel.trim().ifBlank { LlmConfig.DEFAULT_MODEL })
+            .putBoolean(KEY_TOKEN_SAVING, saveTokens)
+            .putString(KEY_LINKEDIN_CLIENT_ID, linkedInClientId.trim())
+            .putString(KEY_LINKEDIN_REDIRECT_URI, linkedInRedirectUri.trim())
+            .putBoolean(KEY_ONBOARDING_DONE, current.onboardingDone || (headline.isNotBlank() && position.isNotBlank()))
+            .apply()
+        refresh()
+    }
+
     /** Saved so a sign-in that returns after the app process was killed still passes the state check. */
     fun setPendingOAuthState(state: String) {
         prefs.edit().putString(KEY_PENDING_OAUTH_STATE, state).apply()

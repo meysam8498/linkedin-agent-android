@@ -2,6 +2,8 @@ package app.linkedinagent
 
 import app.linkedinagent.net.LlmClient
 import app.linkedinagent.net.LlmConfig
+import app.linkedinagent.net.LlmException
+import app.linkedinagent.workflow.ResultParser
 import app.linkedinagent.workflow.UserContext
 import app.linkedinagent.workflow.WorkflowEngine
 import app.linkedinagent.workflow.WorkflowId
@@ -31,6 +33,19 @@ class WorkflowEngineTest {
             calls++
             lastSystem = system
             lastUser = user
+            return answer
+        }
+    }
+
+    private class RoutingLlm(
+        private val failingBaseUrl: String,
+        private val answer: String,
+    ) : LlmClient {
+        val urls = mutableListOf<String>()
+
+        override suspend fun complete(system: String, user: String, config: LlmConfig): String {
+            urls += config.baseUrl
+            if (config.baseUrl == failingBaseUrl) throw LlmException.RateLimited(3)
             return answer
         }
     }
@@ -171,5 +186,90 @@ class WorkflowEngineTest {
         assertTrue(llm.lastSystem.contains("voice.md") || llm.lastSystem.contains("voice file"))
         assertTrue(llm.lastUser.contains("POST 1"))
         assertTrue(llm.lastUser.contains("Post two"))
+    }
+
+    @Test
+    fun `keyless rate limit falls back to the next free preset`() = runBlocking {
+        val llm = RoutingLlm(
+            failingBaseUrl = "https://api.llm7.io/v1",
+            answer = """{"summary":"","blocks":[{"label":"","body":"Hello \u2014 there.","draft":true}]}""",
+        )
+        val engine = WorkflowEngine(llm)
+        val keyless = LlmConfig(
+            baseUrl = "https://api.llm7.io/v1",
+            model = "turbo",
+            apiKey = "",
+            requiresKey = false,
+        )
+        val output = engine.run(WorkflowId.COMMENT, mapOf("post" to "A post"), context, keyless)
+        assertEquals(2, llm.urls.size)
+        assertEquals("https://api.kilo.ai/api/gateway", llm.urls[1])
+        assertTrue(output.footer.contains("Kilo Gateway"))
+        assertTrue(output.footer.contains("LLM7"))
+        assertTrue(output.blocks.single().displayBody.contains("Hello, there."))
+    }
+
+    @Test
+    fun `keyed providers do not fall back to keyless presets`() = runBlocking {
+        val llm = RoutingLlm(
+            failingBaseUrl = "https://api.openai.com/v1",
+            answer = """{"summary":"","blocks":[]}""",
+        )
+        val engine = WorkflowEngine(llm)
+        runCatching {
+            engine.run(WorkflowId.COMMENT, mapOf("post" to "A post"), context, config)
+        }
+        assertEquals(1, llm.urls.size)
+    }
+
+    @Test
+    fun `streamed text is passed to the listener and matches the final raw answer`() = runBlocking {
+        val llm = FakeLlm("""{"summary":"","blocks":[{"label":"","body":"Hi \u2014 there.","draft":true}]}""")
+        val engine = WorkflowEngine(llm)
+        val streamed = StringBuilder()
+        engine.run(
+            WorkflowId.COMMENT,
+            mapOf("post" to "A post"),
+            context,
+            config,
+            onDelta = { streamed.append(it) },
+        )
+        assertEquals(llm.answer, streamed.toString())
+    }
+
+    @Test
+    fun `token estimate grows with a large input and is zero for the local workflow`() {
+        val engine = WorkflowEngine(FakeLlm(""))
+        val small = engine.estimateRunTokens(
+            WorkflowId.COMMENT,
+            mapOf("post" to "A short post"),
+            context,
+            saveTokens = true,
+        )
+        val big = engine.estimateRunTokens(
+            WorkflowId.COMMENT,
+            mapOf("post" to "word ".repeat(30_000)),
+            context,
+            saveTokens = true,
+        )
+        assertTrue(small > 200)
+        assertTrue(big > small + 20_000)
+        assertEquals(
+            0,
+            engine.estimateRunTokens(WorkflowId.HUMAN, mapOf("text" to "word ".repeat(30_000)), context, true),
+        )
+    }
+
+    @Test
+    fun `restoring a saved result rebuilds the humanizer report`() {
+        val engine = WorkflowEngine(FakeLlm(""))
+        val parsed = ResultParser.parse(
+            """{"summary":"1","blocks":[{"label":"A","body":"We tried this \u2014 it worked.","draft":true}]}""",
+        )
+        assertNull(parsed.blocks.single().humanized)
+        val restored = engine.restoreDrafts(parsed)
+        val humanized = restored.blocks.single().humanized
+        assertNotNull(humanized)
+        assertTrue(restored.blocks.single().displayBody.contains("We tried this, it worked."))
     }
 }
