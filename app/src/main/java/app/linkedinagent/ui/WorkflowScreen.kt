@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
+@Suppress("LocalContextGetResourceValueCall")
 fun WorkflowScreen(
     workflow: WorkflowId,
     onBack: () -> Unit,
