@@ -19,7 +19,7 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 The file is a debug build for testing. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
-SHA-256 (v0.1.0): `a9321ebee4f7d60d408dc6a206c3541b3895562cef96472e750f801a45e7fdf1`
+SHA-256 (v0.1.0): `44670f99a2f0e6ef9bad433a3a1e514b35f4732833232183d3f0de0a1111a45f`
 
 ## What the app does
 
@@ -121,7 +121,7 @@ app/src/main/java/app/linkedinagent/
   ui/HomeScreen.kt, OnboardingScreen.kt, WorkflowScreen.kt, SettingsScreen.kt
   ui/Components.kt, HumanizerText.kt, ErrorMessages.kt, LocaleHelper.kt, CarouselPdf.kt
   ui/theme/Theme.kt
-app/src/test/java/app/linkedinagent/  unit tests (50)
+app/src/test/java/app/linkedinagent/  unit tests (51)
 oauth-redirect/index.html        static redirect page for LinkedIn
 ```
 
@@ -216,7 +216,7 @@ Requirements: JDK 17+ (JDK 21 used here), Android SDK platform 37.2 and build-to
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 
 ./gradlew :app:assembleDebug          # APK at app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest      # 50 unit tests
+./gradlew :app:testDebugUnitTest      # 51 unit tests
 ./gradlew installDebug                # with a device or emulator connected
 ```
 
@@ -279,7 +279,7 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 
 ## Tests
 
-`app/src/test/java/app/linkedinagent/` covers 50 tests:
+`app/src/test/java/app/linkedinagent/` covers 51 tests:
 
 - humanizer cleaning and scoring (hidden characters, dashes, quotes, swaps, filler, URLs, flags,
   fingerprint cap, verdicts, determinism);
@@ -292,7 +292,8 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
   voice builder, prompt compaction on and off);
 - token saver (spaces, hidden characters, duplicate lines and paragraphs, Persian ZWNJ kept,
   deterministic output, token estimate);
-- provider presets (keyed presets need a key, keyless presets work with no key, distinct URLs).
+- provider presets (keyed presets need a key, keyless presets work with no key, distinct URLs,
+  base URL without a scheme is fixed on save, invalid URLs are rejected).
 
 ## License and attribution
 
