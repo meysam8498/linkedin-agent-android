@@ -17,13 +17,22 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 2. Open the file. If Android asks, allow install from this source.
 3. Install the app and open it.
 
-The file is a signed release build. It needs Android 8.0 or newer. See
+The file is a signed release build of about 5.7 MB. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
 SHA-256 (v1.2.0): `db5975cbcf95c1b7c721fd5221d8536f78f5d0960bcecc720092dddca7edcd7d`
 
 > Release signing: the release APK is signed with a key kept outside git. Any later build
 > signed with the same key can update it in place. A fork without the key falls back to the
 > Android debug key, so it cannot update this release over an older install.
+
+## What is new in 1.2.0
+
+- Dark mode toggle: choose system, light or dark theme in Settings; the choice is saved.
+- Crash log: uncaught errors are saved locally; view, clear and share them from Settings.
+- CSV export of the post log, plus a Share button.
+- Update check: a banner on Home shows when a newer GitHub release is available.
+- R8 minification and resource shrinking: release APK is about 5.7 MB (down from 10.2 MB).
+- CI now runs lint, unit tests, a debug build and a release build on each push.
 
 ## What is new in 1.1.0
 
