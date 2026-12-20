@@ -61,6 +61,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 hooksVisible = draft.hooksVisible,
                 chosenHook = draft.chosenHook,
                 loggedIndices = draft.loggedIndices,
+                feedback = draft.feedback,
             )
         }
     }
@@ -72,6 +73,7 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
 
     fun setFeedback(value: String) {
         _state.update { it.copy(feedback = value) }
+        persist()
     }
 
     fun retry() {
@@ -324,12 +326,14 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                 hooksVisible = state.hooksVisible,
                 chosenHook = state.chosenHook,
                 loggedIndices = state.loggedIndices,
+                feedback = state.feedback,
             ),
         )
     }
 
     private fun errorText(error: Throwable): String = when (error) {
         is LlmException -> ErrorMessages.llm(uiContext(), error)
+        is java.io.IOException -> uiContext().getString(R.string.error_network)
         else -> uiContext().getString(R.string.error_unknown, error.message.orEmpty())
     }
 

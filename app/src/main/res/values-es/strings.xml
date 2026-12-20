@@ -297,4 +297,15 @@
     <string name="share_hint">Pick a workflow. The shared text fills its first field. Review it, then tap Run.</string>
     <string name="share_preview">Shared text</string>
     <string name="share_choose">Use with</string>
+
+    <!-- Token usage and crash log (1.4.0) -->
+    <string name="settings_token_usage_section">Uso de tokens</string>
+    <string name="settings_token_usage_estimated">Tokens estimados enviados: %1$d</string>
+    <string name="settings_token_usage_reset">Restablecer</string>
+    <string name="settings_crash_log_section">Registro de fallos</string>
+    <string name="settings_crash_log_empty">No hay fallos registrados.</string>
+    <string name="settings_crash_log_share">Compartir registro de fallos</string>
+    <string name="workflow_improve_result_section">Mejorar resultado</string>
+    <string name="workflow_feedback_label">Comentarios para la siguiente versión</string>
+    <string name="workflow_regenerate">Regenerar</string>
 </resources>

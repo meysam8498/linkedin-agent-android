@@ -11,7 +11,7 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 ## Download and install
 
-[**Download the APK (v1.3.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.3.0/linkedin-agent-release.apk)
+[**Download the APK (v1.4.0)**](https://github.com/meysam8498/linkedin-agent-android/releases/download/v1.4.0/linkedin-agent-release.apk)
 
 1. Open the download link on your Android phone.
 2. Open the file. If Android asks, allow install from this source.
@@ -19,11 +19,18 @@ Every draft is copied and pasted by you, which is exactly what the repo requires
 
 The file is a signed release build of about 5.7 MB. It needs Android 8.0 or newer. See
 [Releases](https://github.com/meysam8498/linkedin-agent-android/releases) for all builds.
-SHA-256 (v1.3.0): `a332527b9f061c34744e656598fa767045556ac792235083195c01cd9d91e8ab`
+SHA-256 (v1.4.0): `3bf0280383270da46d33769d4163d0b3f43be9514097d5aeb20b159119d62712`
 
 > Release signing: the release APK is signed with a key kept outside git. Any later build
 > signed with the same key can update it in place. A fork without the key falls back to the
 > Android debug key, so it cannot update this release over an older install.
+
+## What is new in 1.4.0
+
+- Localized strings for the token usage dashboard, crash log, and feedback regeneration in English, Persian and Spanish.
+- Offline autosave now keeps feedback text across restarts.
+- Crash log entries include device and Android version details.
+- Unit tests for draft serialization and restore.
 
 ## What is new in 1.3.0
 

@@ -283,17 +283,17 @@ fun WorkflowScreen(
                         pdfError?.let { Banner(it, error = true) }
                     }
                 }
-                SectionCard(title = "Improve result") {
+                SectionCard(title = stringResource(R.string.workflow_improve_result_section)) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         LabeledField(
-                            label = "Feedback for the next version",
+                            label = stringResource(R.string.workflow_feedback_label),
                             value = state.feedback,
                             onValueChange = vm::setFeedback,
                             lines = 2,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = vm::regenerate, enabled = !state.busy) {
-                                Text("Regenerate")
+                                Text(stringResource(R.string.workflow_regenerate))
                             }
                             TextButton(onClick = vm::clearResult) { Text(stringResource(R.string.common_clear)) }
                         }

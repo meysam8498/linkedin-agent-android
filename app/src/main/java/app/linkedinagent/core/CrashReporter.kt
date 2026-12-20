@@ -1,6 +1,7 @@
 package app.linkedinagent.core
 
 import android.content.Context
+import android.os.Build
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -36,7 +37,8 @@ object CrashReporter {
         val sw = StringWriter()
         throwable.printStackTrace(PrintWriter(sw))
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-        val entry = "[$stamp] thread=${thread.name}\n$sw\n\n"
+        val device = "device=${Build.MANUFACTURER} ${Build.MODEL} sdk=${Build.VERSION.SDK_INT}"
+        val entry = "[$stamp] thread=${thread.name} $device\n$sw\n\n"
         val file = File(context.filesDir, FILE_NAME)
         val current = if (file.exists()) file.readText() else ""
         val combined = (entry + current).take(MAX_BYTES)

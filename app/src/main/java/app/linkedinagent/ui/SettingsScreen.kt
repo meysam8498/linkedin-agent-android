@@ -448,40 +448,41 @@ fun SettingsScreen(
                 }
             }
 
-            SectionCard(title = "Crash log") {
+            SectionCard(title = stringResource(R.string.settings_crash_log_section)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val crashText = app.linkedinagent.core.CrashReporter.read(context)
                     Text(
-                        text = if (crashText.isBlank()) "No crashes recorded." else crashText.take(500),
+                        text = if (crashText.isBlank()) stringResource(R.string.settings_crash_log_empty) else crashText.take(500),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    val shareCrashLabel = stringResource(R.string.settings_crash_log_share)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { app.linkedinagent.core.CrashReporter.clear(context) },
                             enabled = crashText.isNotBlank(),
-                        ) { Text("Clear") }
+                        ) { Text(stringResource(R.string.common_clear)) }
                         OutlinedButton(
                             onClick = {
                                 val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                     type = "text/plain"
                                     putExtra(android.content.Intent.EXTRA_TEXT, crashText)
                                 }
-                                context.startActivity(android.content.Intent.createChooser(intent, "Share crash log"))
+                                context.startActivity(android.content.Intent.createChooser(intent, shareCrashLabel))
                             },
                             enabled = crashText.isNotBlank(),
-                        ) { Text("Share") }
+                        ) { Text(shareCrashLabel) }
                     }
                 }
             }
 
-            SectionCard(title = "Token usage") {
+            SectionCard(title = stringResource(R.string.settings_token_usage_section)) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Estimated tokens sent: ${ui.settings.totalTokensEstimated}",
+                        text = stringResource(R.string.settings_token_usage_estimated, ui.settings.totalTokensEstimated.toInt()),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    OutlinedButton(onClick = { viewModel.resetTokens() }) { Text("Reset") }
+                    OutlinedButton(onClick = { viewModel.resetTokens() }) { Text(stringResource(R.string.settings_token_usage_reset)) }
                 }
             }
 

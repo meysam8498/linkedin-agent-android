@@ -297,4 +297,15 @@
     <string name="share_hint">یک گردش‌کار انتخاب کن. متن هم‌رسانی‌شده خانهٔ اول آن را پر می‌کند. مرورش کن و بعد اجرا را بزن.</string>
     <string name="share_preview">متن هم‌رسانی‌شده</string>
     <string name="share_choose">استفاده در</string>
+
+    <!-- Token usage and crash log (1.4.0) -->
+    <string name="settings_token_usage_section">مصرف توکن</string>
+    <string name="settings_token_usage_estimated">توکن‌های ارسال‌شده (تخمینی): %1$d</string>
+    <string name="settings_token_usage_reset">بازنشانی</string>
+    <string name="settings_crash_log_section">گزارش خرابی</string>
+    <string name="settings_crash_log_empty">هیچ خرابی ثبت نشده.</string>
+    <string name="settings_crash_log_share">اشتراک گزارش خرابی</string>
+    <string name="workflow_improve_result_section">بهبود نتیجه</string>
+    <string name="workflow_feedback_label">بازخورد برای نسخهٔ بعدی</string>
+    <string name="workflow_regenerate">تولید دوباره</string>
 </resources>
