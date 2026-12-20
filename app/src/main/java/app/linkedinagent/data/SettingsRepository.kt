@@ -1,6 +1,7 @@
 package app.linkedinagent.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import app.linkedinagent.linkedin.LinkedInConfig
 import app.linkedinagent.linkedin.LinkedInToken
 import app.linkedinagent.linkedin.LinkedInUser
@@ -42,12 +43,14 @@ data class AppSettings(
     val hasProfileContext: Boolean get() = headline.isNotBlank() && position.isNotBlank()
 }
 
-class SettingsRepository(
-    context: Context,
+class SettingsRepository internal constructor(
+    private val prefs: SharedPreferences,
     private val secrets: SecretStore,
 ) {
-    private val prefs = context.applicationContext
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    constructor(context: Context, secrets: SecretStore) : this(
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
+        secrets,
+    )
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()

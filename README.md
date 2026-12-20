@@ -30,7 +30,7 @@ SHA-256 (v1.4.0): `3bf0280383270da46d33769d4163d0b3f43be9514097d5aeb20b159119d62
 - Localized strings for the token usage dashboard, crash log, and feedback regeneration in English, Persian and Spanish.
 - Offline autosave now keeps feedback text across restarts.
 - Crash log entries include device and Android version details.
-- Unit tests for draft serialization and restore.
+- Unit tests for draft serialization, restore and token usage totals.
 
 ## What is new in 1.3.0
 
@@ -169,7 +169,7 @@ app/src/main/java/app/linkedinagent/
   ui/LogScreen.kt, ShareScreen.kt  post log and shared-text picker
   ui/Components.kt, HumanizerText.kt, ErrorMessages.kt, LocaleHelper.kt, CarouselPdf.kt
   ui/theme/Theme.kt
-app/src/test/java/app/linkedinagent/  unit tests (57)
+app/src/test/java/app/linkedinagent/  unit tests (67)
 oauth-redirect/index.html        static redirect page for LinkedIn
 docs/real-device-test.md         steps to test on a real phone with real accounts
 .github/workflows/android.yml    CI: unit tests and debug build on each push
@@ -270,7 +270,7 @@ Requirements: JDK 17+ (JDK 21 used here), Android SDK platform 37.2 and build-to
 echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 
 ./gradlew :app:assembleDebug          # APK at app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest      # 57 unit tests
+./gradlew :app:testDebugUnitTest      # 67 unit tests
 ./gradlew :app:assembleRelease        # release APK (needs files/keystore.properties)
 ./gradlew installDebug                # with a device or emulator connected
 ```
@@ -354,7 +354,7 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 
 ## Tests
 
-`app/src/test/java/app/linkedinagent/` covers 57 tests:
+`app/src/test/java/app/linkedinagent/` covers 67 tests:
 
 - humanizer cleaning and scoring (hidden characters, dashes, quotes, swaps, filler, URLs, flags,
   fingerprint cap, verdicts, determinism);
@@ -371,7 +371,9 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
   base URL without a scheme is fixed on save, invalid URLs are rejected, keyless fallback
   order);
 - free-provider fallback after a rate limit, streamed text reaching the listener, large-prompt
-  token estimates, and restoring a saved result with a rebuilt humanizer report.
+  token estimates, and restoring a saved result with a rebuilt humanizer report;
+- draft serialization and restore (inputs, output, feedback, safe defaults);
+- token usage totals (add, ignore zero and negative counts, reset, reload the saved value).
 
 For the steps that need a real phone, a real LinkedIn app and a real LLM key, see
 [docs/real-device-test.md](docs/real-device-test.md).
