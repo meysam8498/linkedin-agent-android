@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.linkedinagent.LinkedInAgentApp
 import app.linkedinagent.R
+import app.linkedinagent.core.UpdateChecker
 import app.linkedinagent.data.AppSettings
 import app.linkedinagent.data.PostLogEntry
 import app.linkedinagent.linkedin.AuthFailure
@@ -40,6 +41,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val testResult: String? = null,
         val linkedInNotice: String? = null,
         val linkedInChecking: Boolean = false,
+        val updateAvailable: String? = null,
     )
 
     private val _state = MutableStateFlow(UiState(settingsRepo.settings.value))
@@ -56,6 +58,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(settings = settings) }
             }
         }
+        checkForUpdate()
     }
 
     // ------------------------------------------------------------ profile and language
@@ -77,6 +80,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setLanguage(language: String) {
         settingsRepo.setLanguage(language)
+    }
+
+    fun setThemeMode(mode: String) {
+        settingsRepo.setThemeMode(mode)
     }
 
     fun saveVoice(markdown: String) {
@@ -281,6 +288,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun logMarkdown(): String = container.logs.markdown()
+
+    fun exportLogCsv(resolver: ContentResolver, uri: Uri) {
+        val done = getString(R.string.log_export_done)
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val out = resolver.openOutputStream(uri, "wt") ?: error("cannot open file")
+                    out.use { it.write(container.logs.csv().toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            result.onSuccess {
+                _state.update { it.copy(message = done, error = null) }
+            }.onFailure { error ->
+                _state.update {
+                    it.copy(message = null, error = getString(R.string.log_export_failed, error.message.orEmpty()))
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------ backup and restore
 
     fun exportBackup(resolver: ContentResolver, uri: Uri) {
@@ -334,6 +362,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         AuthFailure.TIMEOUT -> getString(R.string.error_timeout)
         AuthFailure.SERVER -> getString(R.string.oauth_failed, failed.detail.orEmpty())
     }
+
+    // ------------------------------------------------------------ updates
+
+    fun checkForUpdate() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val latest = UpdateChecker.latestTag() ?: return@launch
+            val current = runCatching {
+                getApplication<Application>().packageManager
+                    .getPackageInfo(getApplication<Application>().packageName, 0).versionName
+            }.getOrNull().orEmpty().ifBlank { "1.1.0" }
+            if (UpdateChecker.isNewer(current, latest)) {
+                _state.update { it.copy(updateAvailable = latest) }
+            }
+        }
+    }
+
+    fun dismissUpdate() = _state.update { it.copy(updateAvailable = null) }
 
     // ------------------------------------------------------------ messages
 

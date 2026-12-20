@@ -81,6 +81,23 @@ class LogRepository(context: Context) {
         _entries.value = cleaned
     }
 
+    /** CSV export of all log entries. */
+    fun csv(): String = buildString {
+        appendLine("date,workflow,hook,first_line")
+        for (entry in _entries.value) {
+            appendLine(
+                listOf(
+                    entry.formattedDate(),
+                    entry.workflow,
+                    entry.hook,
+                    entry.firstLine,
+                ).joinToString(",") { field ->
+                    "\"" + field.replace("\"", "\"\"") + "\""
+                },
+            )
+        }
+    }
+
     /** Markdown export, in the same shape as the repo's log.md. */
     fun markdown(): String = buildString {
         appendLine("# Post log")

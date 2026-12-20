@@ -122,6 +122,23 @@ fun SettingsScreen(
                 }
             }
 
+            SectionCard(title = stringResource(R.string.settings_theme_section)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { viewModel.setThemeMode("system") },
+                        enabled = settings.themeMode != "system",
+                    ) { Text(stringResource(R.string.settings_theme_system)) }
+                    OutlinedButton(
+                        onClick = { viewModel.setThemeMode("light") },
+                        enabled = settings.themeMode != "light",
+                    ) { Text(stringResource(R.string.settings_theme_light)) }
+                    OutlinedButton(
+                        onClick = { viewModel.setThemeMode("dark") },
+                        enabled = settings.themeMode != "dark",
+                    ) { Text(stringResource(R.string.settings_theme_dark)) }
+                }
+            }
+
             SectionCard(title = stringResource(R.string.settings_linkedin_section)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -420,6 +437,33 @@ fun SettingsScreen(
                         OutlinedButton(onClick = { backupImportLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
                             Text(stringResource(R.string.settings_backup_import))
                         }
+                    }
+                }
+            }
+
+            SectionCard(title = "Crash log") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val crashText = app.linkedinagent.core.CrashReporter.read(context)
+                    Text(
+                        text = if (crashText.isBlank()) "No crashes recorded." else crashText.take(500),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { app.linkedinagent.core.CrashReporter.clear(context) },
+                            enabled = crashText.isNotBlank(),
+                        ) { Text("Clear") }
+                        OutlinedButton(
+                            onClick = {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(android.content.Intent.EXTRA_TEXT, crashText)
+                                }
+                                context.startActivity(android.content.Intent.createChooser(intent, "Share crash log"))
+                            },
+                            enabled = crashText.isNotBlank(),
+                        ) { Text("Share") }
                     }
                 }
             }

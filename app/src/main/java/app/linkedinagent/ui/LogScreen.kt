@@ -49,6 +49,11 @@ fun LogScreen(
     ) { uri ->
         if (uri != null) viewModel.exportLog(context.contentResolver, uri)
     }
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) viewModel.exportLogCsv(context.contentResolver, uri)
+    }
 
     var editIndex by remember { mutableStateOf<Int?>(null) }
     var editWorkflow by remember { mutableStateOf("") }
@@ -80,11 +85,31 @@ fun LogScreen(
             ui.message?.let { Banner(it) }
             ui.error?.let { Banner(it, error = true) }
 
-            OutlinedButton(
-                onClick = { exportLauncher.launch("linkedin-agent-post-log.md") },
-                enabled = entries.isNotEmpty(),
-            ) {
-                Text(stringResource(R.string.log_export))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { exportLauncher.launch("linkedin-agent-post-log.md") },
+                    enabled = entries.isNotEmpty(),
+                ) {
+                    Text(stringResource(R.string.log_export))
+                }
+                OutlinedButton(
+                    onClick = { csvLauncher.launch("linkedin-agent-post-log.csv") },
+                    enabled = entries.isNotEmpty(),
+                ) {
+                    Text("CSV")
+                }
+                OutlinedButton(
+                    onClick = {
+                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, viewModel.logMarkdown())
+                        }
+                        context.startActivity(android.content.Intent.createChooser(intent, "Share log"))
+                    },
+                    enabled = entries.isNotEmpty(),
+                ) {
+                    Text("Share")
+                }
             }
 
             if (entries.isEmpty()) {

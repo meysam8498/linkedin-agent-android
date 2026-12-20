@@ -61,8 +61,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val systemDark = isSystemInDarkTheme()
+            val darkTheme = when (ui.settings.themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> systemDark
+            }
             CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
-                LinkedInAgentTheme(darkTheme = isSystemInDarkTheme()) {
+                LinkedInAgentTheme(darkTheme = darkTheme) {
                     AppRoot(
                         viewModel = vm,
                         ui = ui,

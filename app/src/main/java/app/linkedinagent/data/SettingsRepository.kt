@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 data class AppSettings(
     val language: String = "en",
+    val themeMode: String = "system",
     val onboardingDone: Boolean = false,
     val name: String = "",
     val headline: String = "",
@@ -72,6 +73,11 @@ class SettingsRepository(
 
     fun setLanguage(language: String) {
         prefs.edit().putString(KEY_LANGUAGE, language).apply()
+        refresh()
+    }
+
+    fun setThemeMode(mode: String) {
+        prefs.edit().putString(KEY_THEME_MODE, mode).apply()
         refresh()
     }
 
@@ -198,6 +204,7 @@ class SettingsRepository(
 
     private fun load(): AppSettings = AppSettings(
         language = prefs.getString(KEY_LANGUAGE, "en") ?: "en",
+        themeMode = prefs.getString(KEY_THEME_MODE, "system") ?: "system",
         onboardingDone = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
         name = prefs.getString(KEY_NAME, "").orEmpty(),
         headline = prefs.getString(KEY_HEADLINE, "").orEmpty(),
@@ -224,6 +231,7 @@ class SettingsRepository(
     companion object {
         private const val PREFS_NAME = "linkedin_agent_settings"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_ONBOARDING_DONE = "onboarding_done"
         private const val KEY_NAME = "name"
         private const val KEY_HEADLINE = "headline"
@@ -247,5 +255,10 @@ class SettingsRepository(
         fun readLanguage(context: Context): String = context
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getString(KEY_LANGUAGE, "en") ?: "en"
+
+        /** Reads only the theme mode, before the Activity builds its base context. */
+        fun readThemeMode(context: Context): String = context
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_THEME_MODE, "system") ?: "system"
     }
 }

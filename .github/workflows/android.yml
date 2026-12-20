@@ -29,8 +29,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Run lint
+        run: ./gradlew :app:lintDebug --no-daemon --console=plain
+
       - name: Run unit tests and build the debug APK
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --console=plain
+
+      - name: Build the release APK
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain
 
       - name: Upload the debug APK
         uses: actions/upload-artifact@v4

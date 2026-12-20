@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.linkedinagent.R
 import app.linkedinagent.net.LlmPresets
@@ -46,6 +47,7 @@ fun HomeScreen(
     onDismissError: () -> Unit,
 ) {
     val settings = ui.settings
+    val context = LocalContext.current
     LaunchedEffect(Unit) { onCheckLinkedIn() }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -81,6 +83,16 @@ fun HomeScreen(
 
             ui.message?.let { Banner(it) }
             ui.error?.let { Banner(it, error = true) }
+            ui.updateAvailable?.let { tag ->
+                Banner("Update available: $tag")
+                TextButton(onClick = {
+                    val intent = android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/meysam8498/linkedin-agent-android/releases/latest"),
+                    )
+                    context.startActivity(intent)
+                }) { Text("Download") }
+            }
             if (ui.message != null || ui.error != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ui.message != null) TextButton(onClick = onDismissMessage) { Text(stringResource(R.string.common_ok)) }

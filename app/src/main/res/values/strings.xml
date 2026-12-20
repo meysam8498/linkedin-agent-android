@@ -63,6 +63,10 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
+    <string name="settings_theme_section">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
     <string name="settings_linkedin_section">LinkedIn app</string>
     <string name="settings_linkedin_hint">Create an app at developer.linkedin.com, add the products “Sign In with LinkedIn using OpenID Connect” and add your HTTPS redirect URL. The redirect URL must forward code and state to linkedinagent://oauth. See the README for a static redirect page.</string>
     <string name="settings_client_id">Client ID</string>
