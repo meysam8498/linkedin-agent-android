@@ -43,6 +43,7 @@ fun LogScreen(
     val entries by viewModel.logEntries.collectAsStateWithLifecycle()
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val shareLogTitle = stringResource(R.string.log_share_title)
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/markdown"),
@@ -104,11 +105,16 @@ fun LogScreen(
                             type = "text/plain"
                             putExtra(android.content.Intent.EXTRA_TEXT, viewModel.logMarkdown())
                         }
-                        context.startActivity(android.content.Intent.createChooser(intent, "Share log"))
+                        context.startActivity(
+                            android.content.Intent.createChooser(
+                                intent,
+                                shareLogTitle,
+                            ),
+                        )
                     },
                     enabled = entries.isNotEmpty(),
                 ) {
-                    Text("Share")
+                    Text(stringResource(R.string.log_share))
                 }
             }
 

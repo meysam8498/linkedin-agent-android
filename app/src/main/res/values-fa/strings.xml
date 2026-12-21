@@ -353,4 +353,9 @@
     <string name="reminder_body">برنامه LinkedIn Agent را باز کن و پست‌های این هفته را برنامه‌ریزی کن.</string>
     <string name="widget_title">برنامهٔ هفتگی</string>
     <string name="widget_empty">برای ساختن برنامهٔ هفتگی بزن.</string>
+
+    <string name="home_update_available">به‌روزرسانی موجود است: %1$s</string>
+    <string name="home_download">دانلود</string>
+    <string name="log_share">اشتراک‌گذاری</string>
+    <string name="log_share_title">اشتراک‌گذاری گزارش</string>
 </resources>

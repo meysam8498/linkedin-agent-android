@@ -88,14 +88,14 @@ fun HomeScreen(
             ui.message?.let { Banner(it) }
             ui.error?.let { Banner(it, error = true) }
             ui.updateAvailable?.let { tag ->
-                Banner("Update available: $tag")
+                Banner(stringResource(R.string.home_update_available, tag))
                 TextButton(onClick = {
                     val intent = android.content.Intent(
                         android.content.Intent.ACTION_VIEW,
                         android.net.Uri.parse("https://github.com/meysam8498/linkedin-agent-android/releases/latest"),
                     )
                     context.startActivity(intent)
-                }) { Text("Download") }
+                }) { Text(stringResource(R.string.home_download)) }
             }
             if (ui.message != null || ui.error != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

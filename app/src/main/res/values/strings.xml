@@ -354,4 +354,10 @@
     <string name="reminder_body">Open LinkedIn Agent and plan your posts for this week.</string>
     <string name="widget_title">Weekly plan</string>
     <string name="widget_empty">Tap to open and build your weekly plan.</string>
+
+    <!-- Version 1.5.x additions -->
+    <string name="home_update_available">Update available: %1$s</string>
+    <string name="home_download">Download</string>
+    <string name="log_share">Share</string>
+    <string name="log_share_title">Share log</string>
 </resources>

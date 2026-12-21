@@ -353,4 +353,9 @@
     <string name="reminder_body">Abre LinkedIn Agent y planifica tus publicaciones de esta semana.</string>
     <string name="widget_title">Plan semanal</string>
     <string name="widget_empty">Toca para abrir y crear tu plan semanal.</string>
+
+    <string name="home_update_available">Actualización disponible: %1$s</string>
+    <string name="home_download">Descargar</string>
+    <string name="log_share">Compartir</string>
+    <string name="log_share_title">Compartir registro</string>
 </resources>
