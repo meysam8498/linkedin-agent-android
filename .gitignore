@@ -9,6 +9,7 @@
 .cxx
 local.properties
 app/build/
+desktop/build/
 
 # Local build output, APK copies and test screenshots
 /files/

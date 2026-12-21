@@ -25,6 +25,39 @@ SHA-256 (v1.5.0): `81d9107e6cbc1f2ce1540efcb2db13dd3f8cf3218dc6927dc0f63db1c7054
 > signed with the same key can update it in place. A fork without the key falls back to the
 > Android debug key, so it cannot update this release over an older install.
 
+## Desktop app (Windows and Linux)
+
+The same workflows now also run on a computer. The desktop app reuses the Kotlin core of the
+Android app (prompts, repo skills, humanizer, token saver, LLM client, LinkedIn sign-in, backup
+format) and has its own Compose Desktop UI and file-based storage.
+
+Build both packages on any computer with JDK 17+ (JDK 21 used here):
+
+```bash
+./gradlew :desktop:test            # 12 desktop tests (8 logic, 4 Compose UI)
+./gradlew :desktop:desktopDist     # Linux and Windows packages
+```
+
+Output: `desktop/build/dist/linkedin-agent-desktop-linux.tar.gz` and
+`desktop/build/dist/linkedin-agent-desktop-windows.zip`. Both contain one runnable jar and a
+launcher (`linkedin-agent.sh` or `linkedin-agent.bat`). Java 17 or newer must be installed.
+
+What the desktop app does:
+
+- all eleven workflows, including the two-step Post flow with hooks;
+- local humanizer, drafts screen (search, pin, rename, delete), post log (edit, delete, Markdown
+export), token dashboard;
+- five languages (English, Persian, Spanish, Arabic, French) and right-to-left layout, read from
+the same Android string files;
+- backup and restore, in the same format as the Android app, with optional password encryption;
+- LinkedIn sign-in through the browser: open the sign-in page, then paste the redirect URL back
+  in Settings to finish.
+
+Desktop limits: no home-screen widget, no weekly reminder or crash upload, and no PDF export for
+carousels. Secrets (LLM key, LinkedIn secret, token) live in a JSON file in the data folder with
+owner-only permissions where the OS supports it, not in the Android Keystore. Data folder:
+`~/.linkedin-agent/desktop` (change it with `-Dlinkedinagent.dataDir=/some/folder`).
+
 ## What is new in 1.5.0
 
 - Stop button for a live model request. Partial text is dropped and saved inputs stay.
@@ -185,9 +218,14 @@ app/src/main/java/app/linkedinagent/
   ui/theme/Theme.kt
 app/src/test/java/app/linkedinagent/  unit tests (76)
 app/src/androidTest/java/app/linkedinagent/  Compose UI smoke tests
+desktop/build.gradle.kts          desktop app (Compose Desktop), shares core files from app/
+desktop/src/main/kotlin/          desktop UI, file storage, platform helpers
+desktop/dist/linux, windows      launchers for the packaged builds
+desktop/src/test/kotlin/          desktop tests (8 logic + 4 Compose UI)
 oauth-redirect/index.html        static redirect page for LinkedIn
 docs/real-device-test.md         steps to test on a real phone with real accounts
 .github/workflows/android.yml    CI: unit tests and debug build on each push
+.github/workflows/desktop.yml    CI: desktop tests and packages on Linux and Windows
 ```
 
 ## Setup
@@ -288,6 +326,9 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew :app:testDebugUnitTest      # 76 unit tests
 ./gradlew :app:assembleRelease        # release APK (needs files/keystore.properties)
 ./gradlew installDebug                # with a device or emulator connected
+
+./gradlew :desktop:test               # desktop tests (logic + Compose UI)
+./gradlew :desktop:desktopDist        # Linux .tar.gz and Windows .zip packages
 ```
 
 To sign a release build, create `files/keystore.properties` (git ignores `files/`):
@@ -395,6 +436,12 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 
 Compose smoke tests live in `app/src/androidTest/` and need a device or emulator:
 `./gradlew connectedDebugAndroidTest`. They were compiled but not run here.
+
+`desktop/src/test/kotlin/` covers 12 desktop tests: settings, drafts, log, backup round trip
+and language files as plain tests, plus 4 Compose Desktop UI tests (home, humanizer run,
+settings language switch, drafts and log screens). They use an offscreen renderer and need
+no display. The Linux build needs `libGL`, `libX11`, `libfontconfig` and at least one font
+(the CI workflow installs them).
 
 For the steps that need a real phone, a real LinkedIn app and a real LLM key, see
 [docs/real-device-test.md](docs/real-device-test.md). For store readiness, see

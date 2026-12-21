@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "LinkedInAgent"
 include(":app")
+include(":desktop")
