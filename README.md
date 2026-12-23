@@ -451,8 +451,9 @@ For the steps that need a real phone, a real LinkedIn app and a real LLM key, se
 
 ## License and attribution
 
-The app code is yours to use. The skill instructions and data in
-`app/src/main/resources/` come from
+The app code is licensed under the [MIT License](LICENSE).
+
+The skill instructions and data in `app/src/main/resources/` come from
 [pedrambuilds/linkedin-agent-skill](https://github.com/pedrambuilds/linkedin-agent-skill),
-MIT license; see `app/src/main/resources/LICENSE-linkedin-agent-skill.txt`. Not affiliated
-with LinkedIn.
+also MIT licensed; see `app/src/main/resources/LICENSE-linkedin-agent-skill.txt`. Not
+affiliated with LinkedIn.
