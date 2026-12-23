@@ -333,6 +333,15 @@ object R {
         const val home_download = 328
         const val log_share = 329
         const val log_share_title = 330
+        const val settings_llm_presets_local = 331
+        const val settings_llm_local_hint = 332
+        const val settings_human_history = 333
+        const val settings_human_history_hint = 334
+        const val workflow_save_pdf = 335
+        const val workflow_pdf_saved = 336
+        const val workflow_add_calendar = 337
+        const val workflow_calendar_done = 338
+        const val workflow_calendar_failed = 339
     }
 
     val names: Map<Int, String> = mapOf(
@@ -666,5 +675,14 @@ object R {
         328 to "home_download",
         329 to "log_share",
         330 to "log_share_title",
+        331 to "settings_llm_presets_local",
+        332 to "settings_llm_local_hint",
+        333 to "settings_human_history",
+        334 to "settings_human_history_hint",
+        335 to "workflow_save_pdf",
+        336 to "workflow_pdf_saved",
+        337 to "workflow_add_calendar",
+        338 to "workflow_calendar_done",
+        339 to "workflow_calendar_failed",
     )
 }

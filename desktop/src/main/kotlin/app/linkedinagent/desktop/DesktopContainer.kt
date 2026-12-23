@@ -2,9 +2,9 @@ package app.linkedinagent.desktop
 
 import app.linkedinagent.data.BackupRepository
 import app.linkedinagent.data.DraftRepository
-import app.linkedinagent.data.FileSecretStore
 import app.linkedinagent.data.LogRepository
 import app.linkedinagent.data.SecretStore
+import app.linkedinagent.data.SecretStores
 import app.linkedinagent.data.SettingsRepository
 import app.linkedinagent.data.TokenRepository
 import app.linkedinagent.linkedin.LinkedInApiClient
@@ -23,7 +23,7 @@ class DesktopContainer(
     val dir: File = defaultDir(),
     llmOverride: LlmClient? = null,
 ) {
-    private val secrets: SecretStore = FileSecretStore(File(dir, "secrets.json"))
+    private val secrets: SecretStore = SecretStores.create(File(dir, "secrets.json"))
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)

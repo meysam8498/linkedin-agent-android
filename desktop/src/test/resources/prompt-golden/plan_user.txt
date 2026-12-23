@@ -1,0 +1,13 @@
+## The user's input
+### What the user sells and to whom
+Sample value for offer
+
+### The three or four topics the user wants to be known for
+Sample value for topics
+
+### What happened this week: real events, numbers, mistakes
+Sample value for events
+
+### People and companies the user wants noticing them
+Sample value for people
+

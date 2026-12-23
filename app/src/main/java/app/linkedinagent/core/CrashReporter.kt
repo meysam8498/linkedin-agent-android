@@ -19,7 +19,11 @@ object CrashReporter {
         val appContext = context.applicationContext
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            runCatching { write(appContext, thread, throwable) }
+            try {
+                write(appContext, thread, throwable)
+            } catch (_: Throwable) {
+                // The crash log must never block the system handler.
+            }
             previous?.uncaughtException(thread, throwable)
         }
     }
@@ -43,6 +47,10 @@ object CrashReporter {
         val current = if (file.exists()) file.readText() else ""
         val combined = (entry + current).take(MAX_BYTES)
         file.writeText(combined)
-        runCatching { CrashUploader.uploadBlocking(context, entry) }
+        try {
+            CrashUploader.uploadBlocking(context, entry)
+        } catch (_: Throwable) {
+            // Upload is optional; keep the local log.
+        }
     }
 }

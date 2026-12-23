@@ -1,0 +1,16 @@
+## The user's input
+### Current profile headline
+Sample value for headline
+
+### Current about section
+Sample value for about
+
+### Current role entry: title, company, listed duties
+Sample value for current_role
+
+### Previous role entry
+Sample value for previous_role
+
+### Banner, featured section and recommendations
+Sample value for extras
+

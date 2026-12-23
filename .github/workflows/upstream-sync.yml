@@ -1,0 +1,16 @@
+name: Upstream skill sync check
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Check upstream skills and pinned commit
+        run: bash scripts/check-upstream-skills.sh

@@ -99,13 +99,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setWeeklyReminder(enabled: Boolean) {
         settingsRepo.setWeeklyReminder(enabled)
-        runCatching { ReminderScheduler.update(app(), enabled) }
+        try {
+            ReminderScheduler.update(app(), enabled)
+        } catch (_: RuntimeException) {
+            // Reminder scheduling is best effort.
+        }
         _state.update { it.copy(message = getString(R.string.common_saved), error = null) }
     }
 
     fun saveCrashReporting(enabled: Boolean, dsn: String) {
         settingsRepo.setCrashReporting(enabled, dsn)
-        if (enabled) runCatching { CrashUploader.uploadAsync(app(), CrashReporter.read(app())) }
+        if (enabled) {
+            try {
+                CrashUploader.uploadAsync(app(), CrashReporter.read(app()))
+            } catch (_: RuntimeException) {
+                // Crash upload is optional.
+            }
+        }
         _state.update { it.copy(message = getString(R.string.common_saved), error = null) }
     }
 
@@ -117,14 +127,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun savedDrafts(): List<SavedDraft> = container.drafts.list()
 
+    private fun updatePlanWidget() {
+        try {
+            PlanWidgetProvider.updateAll(app())
+        } catch (_: RuntimeException) {
+            // The widget is optional; a failure must not block draft actions.
+        }
+    }
+
     fun deleteDraft(workflow: app.linkedinagent.workflow.WorkflowId) {
         container.drafts.clear(workflow)
-        runCatching { PlanWidgetProvider.updateAll(app()) }
+        updatePlanWidget()
     }
 
     fun clearAllDrafts() {
         container.drafts.clearAll()
-        runCatching { PlanWidgetProvider.updateAll(app()) }
+        updatePlanWidget()
     }
 
     fun setDraftPinned(workflow: app.linkedinagent.workflow.WorkflowId, pinned: Boolean) {

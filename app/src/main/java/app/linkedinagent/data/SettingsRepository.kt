@@ -48,10 +48,12 @@ data class AppSettings(
     val weeklyReminder: Boolean = false,
     val crashOptIn: Boolean = false,
     val crashDsn: String = "",
+    /** Scores after the humanizer, newest last. Kept for the last 30 drafts. */
+    val humanScores: List<Int> = emptyList(),
 ) {
     val isLinkedInConnected: Boolean get() = linkedInSubject.isNotBlank()
     val hasVoice: Boolean get() = voiceMarkdown.isNotBlank()
-    val llmKeyless: Boolean get() = LlmPresets.isKeyless(llmBaseUrl)
+    val llmKeyless: Boolean get() = LlmPresets.needsNoKey(llmBaseUrl)
     val hasProfileContext: Boolean get() = headline.isNotBlank() && position.isNotBlank()
 }
 
@@ -146,6 +148,14 @@ class SettingsRepository internal constructor(
 
     fun setWeeklyReminder(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_WEEKLY_REMINDER, enabled).apply()
+        refresh()
+    }
+
+    /** Saves the humanizer score of one draft. Keeps only the last 30 scores. */
+    fun addHumanScore(score: Int) {
+        if (score <= 0) return
+        val next = (_settings.value.humanScores + score).takeLast(HUMAN_SCORE_HISTORY)
+        prefs.edit().putString(KEY_HUMAN_SCORES, next.joinToString(",")).apply()
         refresh()
     }
 
@@ -248,7 +258,7 @@ class SettingsRepository internal constructor(
         baseUrl = _settings.value.llmBaseUrl,
         model = _settings.value.llmModel,
         apiKey = llmApiKey(),
-        requiresKey = !LlmPresets.isKeyless(_settings.value.llmBaseUrl),
+        requiresKey = !LlmPresets.needsNoKey(_settings.value.llmBaseUrl),
         saveTokens = _settings.value.saveTokens,
     )
 
@@ -284,6 +294,11 @@ class SettingsRepository internal constructor(
         weeklyReminder = prefs.getBoolean(KEY_WEEKLY_REMINDER, false),
         crashOptIn = prefs.getBoolean(KEY_CRASH_OPT_IN, false),
         crashDsn = prefs.getString(KEY_CRASH_DSN, "").orEmpty(),
+        humanScores = prefs.getString(KEY_HUMAN_SCORES, null)
+            .orEmpty()
+            .split(',')
+            .mapNotNull { it.trim().toIntOrNull() }
+            .takeLast(HUMAN_SCORE_HISTORY),
     )
 
     private fun parseCounts(raw: String?): MutableMap<String, Long> {
@@ -330,6 +345,8 @@ class SettingsRepository internal constructor(
         private const val KEY_WEEKLY_REMINDER = "weekly_reminder"
         private const val KEY_CRASH_OPT_IN = "crash_opt_in"
         private const val KEY_CRASH_DSN = "crash_dsn"
+        private const val KEY_HUMAN_SCORES = "human_scores"
+        private const val HUMAN_SCORE_HISTORY = 30
         private const val SECRET_LLM_KEY = "llm_api_key"
         private const val SECRET_LINKEDIN_SECRET = "linkedin_client_secret"
 

@@ -38,6 +38,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+// PasswordVisualTransformation is still the stable way to hide key fields in Material 3 here.
+@Suppress("DEPRECATION")
 @Composable
 fun SettingsScreen(container: DesktopContainer, onBack: () -> Unit) {
     val strings = LocalStrings.current
@@ -194,6 +196,16 @@ fun SettingsScreen(container: DesktopContainer, onBack: () -> Unit) {
             baseUrl = preset.baseUrl
             model = preset.model
         }
+        Text(strings.t(R.string.settings_llm_presets_local), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (preset in LlmPresets.LOCAL) {
+                TextButton(onClick = {
+                    baseUrl = preset.baseUrl
+                    model = preset.model
+                }) { Text(preset.name) }
+            }
+        }
+        Text(strings.t(R.string.settings_llm_local_hint), style = MaterialTheme.typography.bodySmall)
         Text(strings.t(R.string.settings_llm_presets_hint), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(baseUrl, { baseUrl = it }, label = { Text(strings.t(R.string.settings_llm_base_url)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -308,6 +320,14 @@ fun SettingsScreen(container: DesktopContainer, onBack: () -> Unit) {
             for ((provider, count) in settings.tokensByProvider.entries.sortedByDescending { it.value }) {
                 Text(strings.f(R.string.settings_token_usage_line, provider, count.toInt()))
             }
+        }
+        if (settings.humanScores.isNotEmpty()) {
+            val scores = settings.humanScores
+            Text(
+                strings.f(R.string.settings_human_history, scores.size, scores.average().toInt(), scores.max()),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(strings.t(R.string.settings_human_history_hint), style = MaterialTheme.typography.bodySmall)
         }
         TextButton(onClick = { container.settings.resetTokens() }) { Text(strings.t(R.string.settings_token_usage_reset)) }
 

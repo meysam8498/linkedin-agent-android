@@ -66,6 +66,9 @@ fun WorkflowScreen(
     val scope = rememberCoroutineScope()
     var pdfBusy by remember { mutableStateOf(false) }
     var pdfError by remember { mutableStateOf<String?>(null) }
+    var calendarBusy by remember { mutableStateOf(false) }
+    var calendarMessage by remember { mutableStateOf<String?>(null) }
+    var calendarError by remember { mutableStateOf<String?>(null) }
 
     state.pendingLarge?.let { pending ->
         AlertDialog(
@@ -288,6 +291,52 @@ fun WorkflowScreen(
                             Text(stringResource(if (pdfBusy) R.string.workflow_pdf_building else R.string.workflow_share_pdf))
                         }
                         pdfError?.let { Banner(it, error = true) }
+                    }
+                    if (workflow == WorkflowId.PLAN) {
+                        Button(
+                            onClick = {
+                                calendarBusy = true
+                                calendarError = null
+                                calendarMessage = null
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching { PlanCalendarExport.write(context, output, vm.authorName()) }
+                                    }
+                                    calendarBusy = false
+                                    result.onSuccess { file ->
+                                        if (file == null) {
+                                            calendarError = context.getString(
+                                                R.string.workflow_calendar_failed,
+                                                "no day lines",
+                                            )
+                                        } else {
+                                            runCatching { PlanCalendarExport.share(context, file) }
+                                                .onSuccess {
+                                                    calendarMessage = context.getString(R.string.workflow_calendar_done)
+                                                }
+                                                .onFailure { error ->
+                                                    calendarError = context.getString(
+                                                        R.string.workflow_calendar_failed,
+                                                        error.message.orEmpty(),
+                                                    )
+                                                }
+                                        }
+                                    }.onFailure { error ->
+                                        calendarError = context.getString(
+                                            R.string.workflow_calendar_failed,
+                                            error.message.orEmpty(),
+                                        )
+                                    }
+                                }
+                            },
+                            enabled = !calendarBusy,
+                        ) {
+                            Text(stringResource(if (calendarBusy) R.string.workflow_pdf_building else R.string.workflow_add_calendar))
+                        }
+                        calendarMessage?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                        calendarError?.let { Banner(it, error = true) }
                     }
                 }
                 SectionCard(title = stringResource(R.string.workflow_improve_result_section)) {

@@ -427,7 +427,7 @@ fun SettingsScreen(
                         value = apiKey,
                         onValueChange = { apiKey = it },
                         hint = when {
-                            LlmPresets.isKeyless(baseUrl) -> stringResource(R.string.settings_llm_key_not_needed)
+                            LlmPresets.needsNoKey(baseUrl) -> stringResource(R.string.settings_llm_key_not_needed)
                             settings.hasLlmApiKey -> stringResource(R.string.settings_llm_key_kept)
                             else -> null
                         },
@@ -609,6 +609,19 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+                    if (ui.settings.humanScores.isNotEmpty()) {
+                        val scores = ui.settings.humanScores
+                        Text(
+                            text = stringResource(
+                                R.string.settings_human_history,
+                                scores.size,
+                                scores.average().toInt(),
+                                scores.max(),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     OutlinedButton(onClick = { viewModel.resetTokens() }) { Text(stringResource(R.string.settings_token_usage_reset)) }
                 }

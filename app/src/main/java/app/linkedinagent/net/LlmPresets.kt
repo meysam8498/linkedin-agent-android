@@ -11,6 +11,8 @@ data class LlmPreset(
     val model: String,
     val keyPage: String,
     val keyless: Boolean = false,
+    /** True for a model server on this computer (Ollama, LM Studio). No cloud call. */
+    val local: Boolean = false,
 )
 
 object LlmPresets {
@@ -64,6 +66,29 @@ object LlmPresets {
         ),
     )
 
+    /**
+     * Model servers that run on the same computer. No key and no cloud provider.
+     * The desktop app shows these. They never fall back to a cloud provider.
+     */
+    val LOCAL: List<LlmPreset> = listOf(
+        LlmPreset(
+            name = "Ollama",
+            baseUrl = "http://localhost:11434/v1",
+            model = "llama3.2",
+            keyPage = "ollama.com/download",
+            keyless = true,
+            local = true,
+        ),
+        LlmPreset(
+            name = "LM Studio",
+            baseUrl = "http://localhost:1234/v1",
+            model = "local-model",
+            keyPage = "lmstudio.ai",
+            keyless = true,
+            local = true,
+        ),
+    )
+
     val FREE: List<LlmPreset> = KEYED + KEYLESS
 
     /** True when the base URL is one of the keyless presets. */
@@ -71,6 +96,15 @@ object LlmPresets {
         val url = LlmConfig.normalizeBaseUrl(baseUrl)
         return KEYLESS.any { it.baseUrl == url }
     }
+
+    /** True when the base URL is a model server on this computer. */
+    fun isLocal(baseUrl: String): Boolean {
+        val url = LlmConfig.normalizeBaseUrl(baseUrl)
+        return LOCAL.any { it.baseUrl == url }
+    }
+
+    /** True when no API key is needed: a keyless preset or a local model server. */
+    fun needsNoKey(baseUrl: String): Boolean = isKeyless(baseUrl) || isLocal(baseUrl)
 
     /** Name of the keyless preset for this base URL, or null for any other URL. */
     fun keylessName(baseUrl: String): String? {
@@ -81,7 +115,7 @@ object LlmPresets {
     /** Short provider name for a base URL, or the normalized URL when it is a custom one. */
     fun providerName(baseUrl: String): String {
         val url = LlmConfig.normalizeBaseUrl(baseUrl)
-        return FREE.firstOrNull { it.baseUrl == url }?.name ?: url
+        return (FREE + LOCAL).firstOrNull { it.baseUrl == url }?.name ?: url
     }
 
     /** The other keyless presets to try, in order, when the current one is rate limited. */

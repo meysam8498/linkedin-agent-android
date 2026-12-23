@@ -1,0 +1,7 @@
+## The user's input
+### The full source text
+Sample value for source
+
+### The source type and length
+Sample value for kind
+

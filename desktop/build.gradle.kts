@@ -8,23 +8,25 @@ plugins {
 
 val desktopAppVersion = "1.5.0"
 
+val composeVersion = libs.versions.composeMultiplatform.get()
+
 dependencies {
-    implementation(compose.desktop.currentOs)
-    implementation(compose.material3)
-    implementation(compose.foundation)
-    implementation(compose.ui)
-    implementation(compose.runtime)
+    // Explicit Compose artifacts (the compose.* accessors are deprecated).
+    implementation("org.jetbrains.compose.runtime:runtime:$composeVersion")
+    implementation("org.jetbrains.compose.ui:ui:$composeVersion")
+    implementation("org.jetbrains.compose.foundation:foundation:$composeVersion")
+    implementation("org.jetbrains.compose.material3:material3:$composeVersion")
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.swing)
 
     testImplementation(libs.junit)
-    testImplementation("org.jetbrains.compose.ui:ui-test-junit4:${libs.versions.composeMultiplatform.get()}")
+    testImplementation("org.jetbrains.compose.ui:ui-test-junit4:$composeVersion")
 }
 
 // The Windows native renderer. The Linux one comes with compose.desktop.currentOs.
 val sharedSourceDir = layout.buildDirectory.dir("shared-src")
-val copySharedSources by tasks.registering(Sync::class) {
+val copySharedSources = tasks.register<Sync>("copySharedSources") {
     from("../app/src/main/java/app/linkedinagent/core") {
         include(
             "Humanizer.kt",
@@ -51,7 +53,7 @@ tasks.named("compileKotlin") {
     dependsOn(copySharedSources)
 }
 
-val windowsSkiko by configurations.creating
+val windowsSkiko = configurations.create("windowsSkiko")
 afterEvaluate {
     val skikoVersion = configurations.runtimeClasspath.get().resolvedConfiguration.resolvedArtifacts
         .firstOrNull { it.moduleVersion.id.group == "org.jetbrains.skiko" && it.name == "skiko-awt" }
@@ -93,7 +95,7 @@ compose.desktop {
 }
 
 // One jar with all libraries and the native renderers for Linux and Windows.
-val fatJar by tasks.registering(Jar::class) {
+val fatJar = tasks.register<Jar>("fatJar") {
     group = "distribution"
     description = "Builds one runnable jar for Linux and Windows."
     archiveFileName.set("linkedin-agent-desktop.jar")
@@ -120,7 +122,7 @@ val fatJar by tasks.registering(Jar::class) {
     }
 }
 
-val linuxDist by tasks.registering(Tar::class) {
+val linuxDist = tasks.register<Tar>("linuxDist") {
     group = "distribution"
     description = "Packs the Linux build (tar.gz)."
     dependsOn(fatJar)
@@ -136,7 +138,7 @@ val linuxDist by tasks.registering(Tar::class) {
     }
 }
 
-val windowsDist by tasks.registering(Zip::class) {
+val windowsDist = tasks.register<Zip>("windowsDist") {
     group = "distribution"
     description = "Packs the Windows build (zip)."
     dependsOn(fatJar)

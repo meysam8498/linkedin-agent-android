@@ -1,0 +1,10 @@
+## The user's input
+### The person: name, role, company
+Sample value for who
+
+### The real reason to write today
+Sample value for why
+
+### What the user wants in the end
+Sample value for goal
+

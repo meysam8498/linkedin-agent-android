@@ -216,9 +216,10 @@ class WorkflowEngineTest {
             answer = """{"summary":"","blocks":[]}""",
         )
         val engine = WorkflowEngine(llm)
-        runCatching {
+        val failed = runCatching {
             engine.run(WorkflowId.COMMENT, mapOf("post" to "A post"), context, config)
         }
+        assertTrue(failed.isFailure)
         assertEquals(1, llm.urls.size)
     }
 

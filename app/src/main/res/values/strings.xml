@@ -360,4 +360,14 @@
     <string name="home_download">Download</string>
     <string name="log_share">Share</string>
     <string name="log_share_title">Share log</string>
+    <!-- Version 1.6.0 additions -->
+    <string name="settings_llm_presets_local">Local models (no key, no cloud)</string>
+    <string name="settings_llm_local_hint">Ollama and LM Studio run on this computer. Start the app first. Nothing leaves your computer.</string>
+    <string name="settings_human_history">Humanizer scores (last %1$d drafts): average %2$d, best %3$d</string>
+    <string name="settings_human_history_hint">The score after cleaning, kept on this device for the last 30 drafts.</string>
+    <string name="workflow_save_pdf">Save PDF</string>
+    <string name="workflow_pdf_saved">PDF saved.</string>
+    <string name="workflow_add_calendar">Add to calendar</string>
+    <string name="workflow_calendar_done">Calendar file ready.</string>
+    <string name="workflow_calendar_failed">Could not make the calendar file: %1$s</string>
 </resources>

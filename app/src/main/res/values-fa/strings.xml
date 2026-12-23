@@ -358,4 +358,14 @@
     <string name="home_download">دانلود</string>
     <string name="log_share">اشتراک‌گذاری</string>
     <string name="log_share_title">اشتراک‌گذاری گزارش</string>
+    <!-- Version 1.6.0 additions -->
+    <string name="settings_llm_presets_local">مدل‌های محلی (بدون کلید، بدون ابر)</string>
+    <string name="settings_llm_local_hint">Ollama و LM Studio روی همین رایانه اجرا می‌شوند. اول برنامه را باز کنید. هیچ داده‌ای از رایانه شما خارج نمی‌شود.</string>
+    <string name="settings_human_history">امتیازهای انسانی‌ساز (%1$d پیش‌نویس آخر): میانگین %2$d، بهترین %3$d</string>
+    <string name="settings_human_history_hint">امتیاز پس از پاک‌سازی، روی همین دستگاه برای ۳۰ پیش‌نویس آخر نگه داشته می‌شود.</string>
+    <string name="workflow_save_pdf">ذخیره PDF</string>
+    <string name="workflow_pdf_saved">PDF ذخیره شد.</string>
+    <string name="workflow_add_calendar">افزودن به تقویم</string>
+    <string name="workflow_calendar_done">فایل تقویم آماده است.</string>
+    <string name="workflow_calendar_failed">ساخت فایل تقویم ممکن نشد: %1$s</string>
 </resources>

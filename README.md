@@ -46,17 +46,36 @@ What the desktop app does:
 
 - all eleven workflows, including the two-step Post flow with hooks;
 - local humanizer, drafts screen (search, pin, rename, delete), post log (edit, delete, Markdown
-export), token dashboard;
+export), token dashboard with humanizer score history;
+- save a carousel as a 1080×1350 PDF, and save the weekly plan as an `.ics` calendar file;
+- local model servers: pick **Ollama** or **LM Studio** in Settings. No API key, no cloud call,
+  and no fallback to a cloud provider;
 - five languages (English, Persian, Spanish, Arabic, French) and right-to-left layout, read from
 the same Android string files;
 - backup and restore, in the same format as the Android app, with optional password encryption;
 - LinkedIn sign-in through the browser: open the sign-in page, then paste the redirect URL back
   in Settings to finish.
 
-Desktop limits: no home-screen widget, no weekly reminder or crash upload, and no PDF export for
-carousels. Secrets (LLM key, LinkedIn secret, token) live in a JSON file in the data folder with
-owner-only permissions where the OS supports it, not in the Android Keystore. Data folder:
-`~/.linkedin-agent/desktop` (change it with `-Dlinkedinagent.dataDir=/some/folder`).
+Secrets (LLM key, LinkedIn secret, token) use the operating system protection when it is
+available: Windows DPAPI for the current user, Linux libsecret (`secret-tool`), or macOS Keychain
+(`security`). When no keychain tool is found, they fall back to a JSON file with owner-only
+permissions where the OS supports it, not the Android Keystore. Old plain secret files are moved
+to the keychain automatically. Data folder: `~/.linkedin-agent/desktop` (change it with
+`-Dlinkedinagent.dataDir=/some/folder`).
+
+Desktop limits: no home-screen widget, no weekly reminder and no crash upload.
+
+## What is new in the next version (not released yet)
+
+- Local models on desktop: Ollama and LM Studio presets (no key, no cloud, no cloud fallback).
+- Desktop carousel PDF export, and weekly plan calendar export (`.ics`) on Android and desktop.
+- Desktop secrets protected by the OS keychain or DPAPI when available.
+- Humanizer score history in Settings (last 30 drafts).
+- Spanish UI fully translated; a test now fails if any language is missing a key or is left in
+  English.
+- Golden prompt snapshot tests for every workflow, and an upstream skill sync check
+  (`scripts/check-upstream-skills.sh`) with a weekly GitHub Actions job.
+- Compiler warnings fixed and Gradle 10 deprecation warnings removed.
 
 ## What is new in 1.5.0
 
@@ -208,24 +227,29 @@ app/src/main/java/app/linkedinagent/
   workflow/RepoCatalog.kt         hooks and rubric loaders
   workflow/PromptBuilder.kt       skill text + profile context + JSON contract
   workflow/ResultParser.kt
+  workflow/PlanCalendar.kt        weekly plan text to .ics calendar events
   workflow/WorkflowEngine.kt      hook step, post step, local humanizer, voice builder
   ui/MainActivity.kt              single activity, Compose, RTL + language switching
   ui/MainViewModel.kt
   ui/WorkflowViewModel.kt
   ui/HomeScreen.kt, OnboardingScreen.kt, WorkflowScreen.kt, SettingsScreen.kt
   ui/LogScreen.kt, ShareScreen.kt  post log and shared-text picker
+  ui/PlanCalendarExport.kt        writes the plan .ics and opens the share sheet
   ui/Components.kt, HumanizerText.kt, ErrorMessages.kt, LocaleHelper.kt, CarouselPdf.kt
   ui/theme/Theme.kt
 app/src/test/java/app/linkedinagent/  unit tests (76)
 app/src/androidTest/java/app/linkedinagent/  Compose UI smoke tests
 desktop/build.gradle.kts          desktop app (Compose Desktop), shares core files from app/
-desktop/src/main/kotlin/          desktop UI, file storage, platform helpers
+desktop/src/main/kotlin/          desktop UI, file storage, CarouselPdf, OsSecretStore, platform helpers
 desktop/dist/linux, windows      launchers for the packaged builds
-desktop/src/test/kotlin/          desktop tests (8 logic + 4 Compose UI)
+desktop/src/test/kotlin/          desktop tests (8 logic + 5 feature + 1 golden prompt + 4 Compose UI)
+desktop/src/test/resources/prompt-golden/  golden prompt snapshots
 oauth-redirect/index.html        static redirect page for LinkedIn
 docs/real-device-test.md         steps to test on a real phone with real accounts
 .github/workflows/android.yml    CI: unit tests and debug build on each push
 .github/workflows/desktop.yml    CI: desktop tests and packages on Linux and Windows
+.github/workflows/upstream-sync.yml  weekly check for upstream skill changes
+scripts/check-upstream-skills.sh  compares bundled skills with the pinned upstream commit
 ```
 
 ## Setup
@@ -327,7 +351,7 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties
 ./gradlew :app:assembleRelease        # release APK (needs files/keystore.properties)
 ./gradlew installDebug                # with a device or emulator connected
 
-./gradlew :desktop:test               # desktop tests (logic + Compose UI)
+./gradlew :desktop:test               # 18 desktop tests (logic, feature, golden prompts, Compose UI)
 ./gradlew :desktop:desktopDist        # Linux .tar.gz and Windows .zip packages
 ```
 
@@ -361,6 +385,15 @@ The three no-key presets answered a real chat completion on 2026-12-19 without a
 Limits and model names are controlled by the providers and can change. When a no-key preset
 answers with a rate limit, the app tries the other two no-key presets in order and notes in
 the result footer which provider answered.
+
+Local models (desktop Settings only, no key, no cloud):
+
+| Preset | Base URL | Model | Notes |
+| --- | --- | --- | --- |
+| Ollama | `http://localhost:11434/v1` | `llama3.2` | Start Ollama first; change the model to one you pulled |
+| LM Studio | `http://localhost:1234/v1` | `local-model` | Start the local server in LM Studio first |
+
+Local presets never fall back to a cloud provider and are not rate-limit retried on another host.
 
 `core/TokenSaver.kt` is a local, deterministic prompt compressor. Its rules come from the
 "tier 1" steps of the token-saving repos listed in `NOTICE.md`: normalize line endings and
@@ -437,11 +470,18 @@ content. Turn it off in **Settings → LLM API** if you want the prompt sent exa
 Compose smoke tests live in `app/src/androidTest/` and need a device or emulator:
 `./gradlew connectedDebugAndroidTest`. They were compiled but not run here.
 
-`desktop/src/test/kotlin/` covers 12 desktop tests: settings, drafts, log, backup round trip
-and language files as plain tests, plus 4 Compose Desktop UI tests (home, humanizer run,
-settings language switch, drafts and log screens). They use an offscreen renderer and need
-no display. The Linux build needs `libGL`, `libX11`, `libfontconfig` and at least one font
-(the CI workflow installs them).
+`desktop/src/test/kotlin/` covers 18 desktop tests: settings, drafts, log, backup round trip
+and language files as plain tests; local model presets, plan `.ics` export, carousel PDF,
+secret store protection, translation completeness and golden prompt snapshots
+(`desktop/src/test/resources/prompt-golden/`, rewrite with `UPDATE_GOLDEN=1`); plus 4 Compose
+Desktop UI tests (home, humanizer run, settings language switch, drafts and log screens).
+They use an offscreen renderer and need no display. The Linux build needs `libGL`, `libX11`,
+`libfontconfig` and at least one font (the CI workflow installs them).
+
+`scripts/check-upstream-skills.sh` compares the bundled skills and data files with the pinned
+upstream commit and checks for a newer upstream commit. `.github/workflows/upstream-sync.yml`
+runs it every Monday. When it reports a new commit, review the diff, copy changed files, and
+update the pinned commit in the script and in the README.
 
 For the steps that need a real phone, a real LinkedIn app and a real LLM key, see
 [docs/real-device-test.md](docs/real-device-test.md). For store readiness, see
@@ -452,6 +492,8 @@ For the steps that need a real phone, a real LinkedIn app and a real LLM key, se
 ## License and attribution
 
 The app code is licensed under the [MIT License](LICENSE).
+The bundled skill files are pinned at commit `f919996da17c6243432e77fb22ade7cd1efa93d9`;
+`scripts/check-upstream-skills.sh` checks for changes.
 
 The skill instructions and data in `app/src/main/resources/` come from
 [pedrambuilds/linkedin-agent-skill](https://github.com/pedrambuilds/linkedin-agent-skill),

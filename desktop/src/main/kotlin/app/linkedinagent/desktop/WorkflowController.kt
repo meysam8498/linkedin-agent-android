@@ -237,6 +237,9 @@ class WorkflowController(
                     onDelta = ::appendStream,
                 )
                 container.settings.addTokens(estimatedTokens, workflow.name, LlmPresets.providerName(config.baseUrl))
+                output.blocks.forEach { block ->
+                    block.humanized?.let { container.settings.addHumanScore(it.after.overall) }
+                }
                 _state.update {
                     it.copy(
                         busy = false,
@@ -290,6 +293,9 @@ class WorkflowController(
                     onDelta = ::appendStream,
                 )
                 container.settings.addTokens(estimatedTokens, workflow.name, LlmPresets.providerName(config.baseUrl))
+                output.blocks.forEach { block ->
+                    block.humanized?.let { container.settings.addHumanScore(it.after.overall) }
+                }
                 _state.update {
                     it.copy(
                         busy = false,

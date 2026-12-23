@@ -40,9 +40,9 @@
     <string name="onboarding_position_hint">Exemple : responsable de la croissance dans une agence de 12 personnes</string>
     <string name="onboarding_voice_section">Votre voix</string>
     <string name="onboarding_voice_hint">Collez jusqu\'à trois posts que vous avez écrits vous-même. L\'application crée un fichier de voix à partir d\'eux, comme l\'astuce de voix du dépôt. Vous pouvez le faire plus tard dans les réglages.</string>
-    <string name="onboarding_post_1">Post 1</string>
-    <string name="onboarding_post_2">Post 2</string>
-    <string name="onboarding_post_3">Post 3</string>
+    <string name="onboarding_post_1">Publication 1</string>
+    <string name="onboarding_post_2">Publication 2</string>
+    <string name="onboarding_post_3">Publication 3</string>
     <string name="onboarding_generate_voice">Créer mon fichier de voix</string>
     <string name="onboarding_generating_voice">Création de votre fichier de voix…</string>
     <string name="onboarding_voice_built">Fichier de voix enregistré. Chaque flux de travail le lit.</string>
@@ -154,7 +154,7 @@
     <string name="error_unknown">Une erreur s\'est produite : %1$s</string>
     <string name="error_linkedin_token">LinkedIn a refusé le jeton. Reconnectez-vous.</string>
     <string name="error_linkedin_rate">Limite de débit LinkedIn atteinte. Réessayez plus tard.</string>
-    <string name="wf_post_name">Post</string>
+    <string name="wf_post_name">Publication</string>
     <string name="wf_post_desc">Une idée devient un post : trois accroches parmi 21 formules, un brouillon, humanisé avant affichage.</string>
     <string name="wf_comment_name">Commentaire</string>
     <string name="wf_comment_desc">Deux commentaires pour le post de quelqu\'un d\'autre, à partir de sept approches. Jamais « Super post ! ».</string>
@@ -330,4 +330,14 @@
     <string name="home_download">Télécharger</string>
     <string name="log_share">Partager</string>
     <string name="log_share_title">Partager le journal</string>
+    <!-- Version 1.6.0 additions -->
+    <string name="settings_llm_presets_local">Modèles locaux (sans clé, sans cloud)</string>
+    <string name="settings_llm_local_hint">Ollama et LM Studio tournent sur cet ordinateur. Lancez d’abord l’application. Rien ne quitte votre ordinateur.</string>
+    <string name="settings_human_history">Scores du nettoyeur (%1$d derniers brouillons) : moyenne %2$d, meilleur %3$d</string>
+    <string name="settings_human_history_hint">Le score après nettoyage, gardé sur cet appareil pour les 30 derniers brouillons.</string>
+    <string name="workflow_save_pdf">Enregistrer le PDF</string>
+    <string name="workflow_pdf_saved">PDF enregistré.</string>
+    <string name="workflow_add_calendar">Ajouter au calendrier</string>
+    <string name="workflow_calendar_done">Fichier calendrier prêt.</string>
+    <string name="workflow_calendar_failed">Impossible de créer le fichier calendrier : %1$s</string>
 </resources>

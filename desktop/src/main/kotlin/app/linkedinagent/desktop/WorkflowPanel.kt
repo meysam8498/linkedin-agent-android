@@ -17,13 +17,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.linkedinagent.R
+import app.linkedinagent.workflow.PlanCalendar
 import app.linkedinagent.workflow.WorkflowId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun WorkflowPanel(
@@ -36,6 +41,9 @@ fun WorkflowPanel(
     val state by controller.state.collectAsState()
     val context = container.userContext()
     var copiedIndex by remember { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    var fileMessage by remember { mutableStateOf<String?>(null) }
+    var fileError by remember { mutableStateOf<String?>(null) }
 
     PageColumn {
         TextButton(onClick = onBack) { Text(strings.t(R.string.common_back)) }
@@ -167,6 +175,39 @@ fun WorkflowPanel(
                     }
                 }
             }
+            if (!showingHooks && workflow == WorkflowId.CAROUSEL) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = {
+                    fileMessage = null
+                    fileError = null
+                    scope.launch {
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                Platform.saveBytesFile("linkedin-carousel.pdf", CarouselPdf.write(output, context.name))
+                            }
+                        }
+                        result.fold(
+                            onSuccess = { file -> if (file != null) fileMessage = strings.t(R.string.workflow_pdf_saved) },
+                            onFailure = { fileError = strings.f(R.string.workflow_pdf_failed, it.message.orEmpty()) },
+                        )
+                    }
+                }) { Text(strings.t(R.string.workflow_save_pdf)) }
+            }
+            if (!showingHooks && workflow == WorkflowId.PLAN) {
+                val ics = remember(output, context.name) { PlanCalendar.ics(output, context.name) }
+                if (ics.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        fileMessage = null
+                        fileError = null
+                        runCatching { Platform.saveTextFile("linkedin-plan.ics", ics) }
+                            .onSuccess { file -> if (file != null) fileMessage = strings.t(R.string.workflow_calendar_done) }
+                            .onFailure { fileError = strings.f(R.string.workflow_calendar_failed, it.message.orEmpty()) }
+                    }) { Text(strings.t(R.string.workflow_add_calendar)) }
+                }
+            }
+            fileMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+            fileError?.let { InfoCard { Text(it, color = MaterialTheme.colorScheme.error) } }
             if (output.footer.isNotBlank()) {
                 InfoCard { SelectionContainer { Text(output.footer, style = MaterialTheme.typography.bodySmall) } }
             }

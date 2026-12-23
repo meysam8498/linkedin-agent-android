@@ -1,0 +1,11 @@
+## The user's input
+### The idea and the true thing behind it
+I batch posts on Sundays
+
+## More context
+### The hook the user picked
+#17 Time Anchor: Writing a week of posts used to take 5 hours.
+
+### Reminder
+Use only the user's real detail. If a number is missing, write [your number] and name it in the footer.
+

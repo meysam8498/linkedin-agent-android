@@ -330,4 +330,14 @@
     <string name="home_download">تنزيل</string>
     <string name="log_share">مشاركة</string>
     <string name="log_share_title">مشاركة السجل</string>
+    <!-- Version 1.6.0 additions -->
+    <string name="settings_llm_presets_local">نماذج محلية (بلا مفتاح، بلا سحابة)</string>
+    <string name="settings_llm_local_hint">يعمل Ollama وLM Studio على هذا الحاسوب. شغّل التطبيق أولاً. لا يخرج شيء من حاسوبك.</string>
+    <string name="settings_human_history">درجات المُنسِّن البشري (آخر %1$d مسودات): المتوسط %2$d، الأفضل %3$d</string>
+    <string name="settings_human_history_hint">الدرجة بعد التنظيف، محفوظة على هذا الجهاز لآخر 30 مسودة.</string>
+    <string name="workflow_save_pdf">حفظ PDF</string>
+    <string name="workflow_pdf_saved">تم حفظ PDF.</string>
+    <string name="workflow_add_calendar">أضف إلى التقويم</string>
+    <string name="workflow_calendar_done">ملف التقويم جاهز.</string>
+    <string name="workflow_calendar_failed">تعذّر إنشاء ملف التقويم: %1$s</string>
 </resources>

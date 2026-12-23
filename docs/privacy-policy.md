@@ -1,6 +1,6 @@
 # Privacy policy for LinkedIn Agent (Android)
 
-Last update: 2026-12-20
+Last update: 2026-12-23
 
 LinkedIn Agent is a writing helper. It does not post, comment, message or automate LinkedIn.
 The app is not affiliated with LinkedIn.
@@ -12,6 +12,14 @@ The app is not affiliated with LinkedIn.
 - A local crash log. It stays on the phone unless you share it.
 - LinkedIn app credentials and tokens, and LLM API keys, stored encrypted with the Android
   Keystore. The app never puts them in backup files.
+
+## Desktop app
+
+The desktop app (Windows and Linux) keeps the same data in `~/.linkedin-agent/desktop`. Secrets
+(LLM key, LinkedIn secret, tokens) use Windows DPAPI for the current user, Linux libsecret
+(`secret-tool`), or macOS Keychain (`security`) when available. If no keychain tool is found,
+they stay in a local JSON file with owner-only permissions. A local model preset (Ollama or
+LM Studio) sends prompts only to `localhost`; nothing goes to a cloud provider.
 
 ## When data leaves the phone
 
@@ -31,6 +39,9 @@ The app has no analytics, ads or tracking. It does not sell data.
 - Clear a saved key or LinkedIn session in Settings.
 - Export or import backups. Backup files do not contain keys, client secret or tokens.
 - Use optional password encryption for backup files.
+- Export a carousel PDF or weekly plan `.ics` file. Both stay local until you share them.
+- Pick a local model (desktop) so prompts never leave your computer.
+- Desktop: clear a key in Settings; the OS keychain or DPAPI entry is removed.
 - Turn off token saving, crash reports or the weekly reminder in Settings.
 - Delete app data from Android settings to remove all local files.
 

@@ -52,7 +52,11 @@ object CrashUploader {
         if (!enabled || dsn.isBlank()) return
         val request = buildRequest(dsn, crashText) ?: return
         Thread {
-            runCatching { send(request) }
+            try {
+                send(request)
+            } catch (_: Throwable) {
+                // Best effort.
+            }
         }.start()
     }
 
@@ -62,7 +66,11 @@ object CrashUploader {
         val (enabled, dsn) = SettingsRepository.readCrashReporting(context)
         if (!enabled || dsn.isBlank()) return
         val request = buildRequest(dsn, crashText) ?: return
-        runCatching { send(request) }
+        try {
+            send(request)
+        } catch (_: Throwable) {
+            // Best effort before the process ends.
+        }
     }
 
     private fun send(request: Request) {

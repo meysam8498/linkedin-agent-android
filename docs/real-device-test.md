@@ -94,7 +94,16 @@ A real LinkedIn sign-in and a real workflow need a phone with your own accounts.
 3. Expected: the old headline, voice file and post log come back. API keys and LinkedIn tokens
    stay as they were. The JSON file must not contain `api_key`, `client_secret` or tokens.
 
-## 10. Release signing and update
+## 10. Weekly plan calendar
+
+1. Open **Weekly plan**, fill in the fields and tap **Run**.
+2. In the result, tap **Add to calendar**. Expected: the Android share sheet opens with an
+   `.ics` file. Open it in your calendar app and check that the day and time entries match the
+   plan lines.
+3. Check that the plan text has no day lines: the button reports a clear error and shares
+   nothing.
+
+## 11. Release signing and update
 
 1. Install `linkedin-agent-release.apk` over an older install from this repo.
 2. Expected: Android installs it as an update without uninstalling the old app, because both

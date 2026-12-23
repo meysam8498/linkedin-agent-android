@@ -46,6 +46,26 @@ object Platform {
         return result
     }
 
+    /** Shows a save dialog and writes raw bytes, for example a PDF. Null when the user cancels. */
+    fun saveBytesFile(defaultName: String, bytes: ByteArray): File? {
+        var result: File? = null
+        var failure: Throwable? = null
+        onSwingThread {
+            runCatching {
+                val chooser = JFileChooser().apply {
+                    dialogTitle = "Save"
+                    selectedFile = File(defaultName)
+                }
+                if (chooser.showSaveDialog(null) != JFileChooser.APPROVE_OPTION) return@runCatching
+                val file = chooser.selectedFile ?: return@runCatching
+                file.writeBytes(bytes)
+                result = file
+            }.onFailure { failure = it }
+        }
+        failure?.let { throw it }
+        return result
+    }
+
     /** Shows an open dialog and returns the file name and text. Null when the user cancels. */
     fun openTextFile(): Pair<String, String>? {
         var result: Pair<String, String>? = null

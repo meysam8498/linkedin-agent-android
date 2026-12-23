@@ -44,10 +44,12 @@ data class AppSettings(
     val totalTokensEstimated: Long = 0L,
     val tokensByWorkflow: Map<String, Long> = emptyMap(),
     val tokensByProvider: Map<String, Long> = emptyMap(),
+    /** Scores after the humanizer, newest last. Kept for the last 30 drafts. */
+    val humanScores: List<Int> = emptyList(),
 ) {
     val isLinkedInConnected: Boolean get() = linkedInSubject.isNotBlank()
     val hasVoice: Boolean get() = voiceMarkdown.isNotBlank()
-    val llmKeyless: Boolean get() = LlmPresets.isKeyless(llmBaseUrl)
+    val llmKeyless: Boolean get() = LlmPresets.needsNoKey(llmBaseUrl)
     val hasProfileContext: Boolean get() = headline.isNotBlank() && position.isNotBlank()
 }
 
@@ -119,6 +121,14 @@ class SettingsRepository(
         values[KEY_TOTAL_TOKENS] = JsonPrimitive(0L)
         values.remove(KEY_TOKENS_BY_WORKFLOW)
         values.remove(KEY_TOKENS_BY_PROVIDER)
+        flush()
+    }
+
+    /** Saves the humanizer score of one draft. Keeps only the last 30 scores. */
+    fun addHumanScore(score: Int) {
+        if (score <= 0) return
+        val next = (_settings.value.humanScores + score).takeLast(HUMAN_SCORE_HISTORY)
+        putString(KEY_HUMAN_SCORES, next.joinToString(","))
         flush()
     }
 
@@ -207,7 +217,7 @@ class SettingsRepository(
         baseUrl = _settings.value.llmBaseUrl,
         model = _settings.value.llmModel,
         apiKey = llmApiKey(),
-        requiresKey = !LlmPresets.isKeyless(_settings.value.llmBaseUrl),
+        requiresKey = !LlmPresets.needsNoKey(_settings.value.llmBaseUrl),
         saveTokens = _settings.value.saveTokens,
     )
 
@@ -240,6 +250,10 @@ class SettingsRepository(
         totalTokensEstimated = getLong(KEY_TOTAL_TOKENS),
         tokensByWorkflow = parseCounts(values[KEY_TOKENS_BY_WORKFLOW]),
         tokensByProvider = parseCounts(values[KEY_TOKENS_BY_PROVIDER]),
+        humanScores = getString(KEY_HUMAN_SCORES)
+            .split(',')
+            .mapNotNull { it.trim().toIntOrNull() }
+            .takeLast(HUMAN_SCORE_HISTORY),
     )
 
     private fun loadValues(): MutableMap<String, JsonElement> {
@@ -305,6 +319,8 @@ class SettingsRepository(
         const val KEY_TOTAL_TOKENS = "total_tokens_estimated"
         const val KEY_TOKENS_BY_WORKFLOW = "tokens_by_workflow"
         const val KEY_TOKENS_BY_PROVIDER = "tokens_by_provider"
+        const val KEY_HUMAN_SCORES = "human_scores"
+        const val HUMAN_SCORE_HISTORY = 30
         const val SECRET_LLM_KEY = "llm_api_key"
         const val SECRET_LINKEDIN_SECRET = "linkedin_client_secret"
     }

@@ -181,6 +181,9 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     onDelta = ::appendStream,
                 )
                 container.settings.addTokens(estimatedTokens, workflow.name, LlmPresets.providerName(config.baseUrl))
+                output.blocks.forEach { block ->
+                    block.humanized?.let { container.settings.addHumanScore(it.after.overall) }
+                }
                 _state.update {
                     it.copy(
                         busy = false,
@@ -273,6 +276,9 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
                     onDelta = ::appendStream,
                 )
                 container.settings.addTokens(estimatedTokens, current.workflow?.name, LlmPresets.providerName(config.baseUrl))
+                output.blocks.forEach { block ->
+                    block.humanized?.let { container.settings.addHumanScore(it.after.overall) }
+                }
                 _state.update {
                     it.copy(
                         busy = false,
@@ -379,7 +385,11 @@ class WorkflowViewModel(application: Application) : AndroidViewModel(application
             ),
         )
         if (workflow == WorkflowId.PLAN) {
-            runCatching { PlanWidgetProvider.updateAll(app()) }
+            try {
+                PlanWidgetProvider.updateAll(app())
+            } catch (_: RuntimeException) {
+                // The widget is optional.
+            }
         }
     }
 
